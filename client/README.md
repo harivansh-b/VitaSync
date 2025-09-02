@@ -28,6 +28,11 @@ You can start developing by editing the files inside the **app** directory. This
 
 ## Get a fresh project
 
+### Dependencies:
+```bash
+npm install react-native-svg
+```
+
 When you're ready, run:
 
 ```bash
