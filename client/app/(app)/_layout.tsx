@@ -1,6 +1,6 @@
 import { Stack } from 'expo-router';
 import { View, StyleSheet } from 'react-native';
-import SideMenu from '@/components/SideBar';
+import SideMenu from '@/components/SideMenu';
 import { Colors } from '@/constants/Colors';
 
 export default function AppLayout() {

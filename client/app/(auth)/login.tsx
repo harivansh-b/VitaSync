@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, TextInput, TouchableOpacity, Image } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, ScrollView, KeyboardAvoidingView, Platform } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import Svg, { Path } from 'react-native-svg';
+import AuthInput from '@/components/AuthInput';
+import PrimaryButton from '@/components/PrimaryButton';
 
 // Google Icon Component
 const GoogleIcon = () => (
@@ -26,10 +28,19 @@ const GoogleIcon = () => (
   </Svg>
 );
 
+// Apple Icon Component
+const AppleIcon = () => (
+  <Svg width="20" height="24" viewBox="0 0 20 24">
+    <Path
+      d="M15.5 1.5c-1.4 0-2.7 0.6-3.6 1.5-0.8 0.8-1.4 2-1.3 3.2 1.5 0.1 3-0.8 3.8-1.7 0.8-0.9 1.3-2.1 1.1-3zm-1.1 4.7c-2 0-3.6 1.1-4.5 1.1-1 0-2.4-1-4-1-2.1 0-4 1.2-5.1 3.1-2.2 3.8-0.6 9.4 1.6 12.5 1.1 1.5 2.4 3.2 4.1 3.1 1.6-0.1 2.2-1 4.1-1s2.4 1 4.1 1c1.7-0.1 2.8-1.5 3.9-3 1.3-1.7 1.8-3.4 1.8-3.5-0.1 0-3.4-1.3-3.5-5.1-0.1-3.2 2.6-4.7 2.7-4.8-1.5-2.2-3.8-2.5-4.6-2.5z"
+      fill="black"
+    />
+  </Svg>
+);
+
 export default function LoginScreen() {
   const [email, setEmail] = useState('abc@gmail.com');
   const [password, setPassword] = useState('**********');
-  const [showPassword, setShowPassword] = useState(false);
   const router = useRouter();
 
   const handleLogin = () => {
@@ -37,85 +48,86 @@ export default function LoginScreen() {
   };
 
   return (
-    <View style={styles.container}>
-      {/* Header */}
-      <View style={styles.header}>
-        <View style={styles.logoContainer}>
-          <Image source={require('@/assets/images/logo.png')} style={styles.logo} />
-        </View>
-        <Text style={styles.title}>Vita Sync</Text>
-      </View>
-
-      {/* Main Login Form */}
-      <View style={styles.formContainer}>
-        {/* Email Field */}
-        <View style={styles.inputGroup}>
-          <Text style={styles.label}>Email / Username:</Text>
-          <TextInput
-            style={styles.input}
-            value={email}
-            onChangeText={setEmail}
-            keyboardType="email-address"
-            autoCapitalize="none"
-          />
-        </View>
-
-        {/* Password Field */}
-        <View style={styles.inputGroup}>
-          <Text style={styles.label}>Password:</Text>
-          <View style={styles.passwordContainer}>
-            <TextInput
-              style={styles.passwordInput}
-              value={password}
-              onChangeText={setPassword}
-              secureTextEntry={!showPassword}
-            />
-            <TouchableOpacity
-              style={styles.eyeIcon}
-              onPress={() => setShowPassword(!showPassword)}
-            >
-              <Ionicons
-                name={showPassword ? 'eye-off' : 'eye'}
-                size={20}
-                color="#666"
+    <KeyboardAvoidingView 
+      style={styles.container} 
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+    >
+      <ScrollView 
+        contentContainerStyle={styles.scrollViewContent}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+      >
+        {/* Header */}
+        <View style={styles.header}>
+          <View style={styles.logoContainer}>
+            <View style={styles.logoBackground}>
+              <MaterialCommunityIcons 
+                name="heart-pulse" 
+                size={32} 
+                color="#00D4AA" 
               />
-            </TouchableOpacity>
+            </View>
+            <Text style={styles.logoText}>VitaSync</Text>
           </View>
         </View>
 
-        {/* Forgot Password */}
-        <TouchableOpacity style={styles.forgotPasswordContainer }>
-          <Text style={styles.forgotPassword}>Forgot Password?</Text>
-        </TouchableOpacity>
+        {/* Main Login Form */}
+        <View style={styles.formContainer}>
+          {/* Email Field */}
+          <AuthInput 
+            label="Email / Username:" 
+            value={email} 
+            setValue={setEmail}
+            labelStyle={styles.inputLabel}
+          />
 
-        {/* Login Button */}
-        <TouchableOpacity style={styles.loginButton} onPress={handleLogin}>
-          <Text style={styles.loginButtonText}>Login</Text>
-        </TouchableOpacity>
+          {/* Password Field */}
+          <AuthInput 
+            label="Password:" 
+            value={password} 
+            setValue={setPassword}
+            isPassword
+            labelStyle={styles.inputLabel}
+          />
 
-        {/* Divider */}
-        <View style={styles.divider} />
+          {/* Forgot Password */}
+          <TouchableOpacity style={styles.forgotPasswordContainer}>
+            <Text style={styles.forgotPassword}>Forgot Password?</Text>
+          </TouchableOpacity>
 
-        {/* Signup Button */}
-        <TouchableOpacity style={styles.signupButton} onPress={() => router.push('/signup')}>
-          <Text style={styles.signupButtonText}>Signup</Text>
-        </TouchableOpacity>
+          {/* Login Button */}
+          <PrimaryButton 
+            title="Login" 
+            onPress={handleLogin}
+            style={styles.loginButton}
+            textStyle={styles.loginButtonText}
+          />
 
-        {/* Continue with Google */}
-        <TouchableOpacity style={styles.googleButton}>
-          <GoogleIcon />
-          <Text style={styles.googleButtonText}>Continue with Google</Text>
-        </TouchableOpacity>
+          {/* Divider */}
+          <View style={styles.divider} />
 
-        {/* Continue with Apple */}
-        <TouchableOpacity style={styles.appleButton}>
-          <View style={styles.appleIcon}>
-            <Ionicons name="logo-apple" size={16} color="white" />
-          </View>
-          <Text style={styles.appleButtonText}>Continue with Apple</Text>
-        </TouchableOpacity>
-      </View>
-    </View>
+          {/* Signup Button */}
+          <PrimaryButton 
+            title="Signup" 
+            onPress={() => router.push('/signup')}
+            style={styles.signupButton}
+            textStyle={styles.signupButtonText}
+          />
+
+          {/* Continue with Google */}
+          <TouchableOpacity style={styles.googleButton}>
+            <GoogleIcon />
+            <Text style={styles.googleButtonText}>Continue with Google</Text>
+          </TouchableOpacity>
+
+          {/* Continue with Apple */}
+          <TouchableOpacity style={styles.appleButton}>
+            <AppleIcon />
+            <Text style={styles.appleButtonText}>Continue with Apple</Text>
+          </TouchableOpacity>
+        </View>
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 
@@ -123,25 +135,46 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#9BF6FF', // light cyan
+  },
+  scrollViewContent: {
+    flexGrow: 1,
     justifyContent: 'center',
     paddingHorizontal: 20,
+    paddingVertical: 20,
   },
   header: {
     alignItems: 'center',
-    marginBottom: 30,
+    marginBottom: 18,
   },
   logoContainer: {
     alignItems: 'center',
     marginBottom: 20,
   },
+  logoBackground: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 12,
+    shadowColor: '#000',
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+    shadowOpacity: 0.25,
+    shadowRadius: 3.84,
+    elevation: 5,
+  },
+  logoText: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    color: '#000000',
+  },
   logo: {
     width: 150,
     height: 100,
-  },
-  logoText: {
-    fontSize: 14,
-    fontWeight: '500',
-    color: 'black',
   },
   title: {
     fontSize: 48,
@@ -152,14 +185,14 @@ const styles = StyleSheet.create({
   formContainer: {
     backgroundColor: '#13D1FF', // cyan-400
     borderRadius: 24,
-    padding: 32,
+    padding: 30,
     borderWidth: 3,
     borderColor: 'black',
   },
   inputGroup: {
     marginBottom: 24,
   },
-  label: {
+  inputLabel: {
     fontSize: 18,
     fontWeight: '500',
     color: '#FDFFB6',
@@ -252,6 +285,7 @@ const styles = StyleSheet.create({
     color: '#0AEFFF', // cyan
     fontSize: 20,
     fontWeight: 'bold',
+    alignItems: 'flex-start',
   },
   appleButton: {
     backgroundColor: 'white',
@@ -268,9 +302,8 @@ const styles = StyleSheet.create({
     height: 24,
     borderRadius: 4,
     backgroundColor: 'black',
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: 12,
+    justifyContent: 'flex-start',
+    alignItems: 'flex-start',
   },
   appleButtonText: {
     color: '#FF0000', // red

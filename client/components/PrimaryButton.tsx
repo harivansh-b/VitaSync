@@ -1,37 +1,54 @@
 import React from 'react';
 import { TouchableOpacity, Text, StyleSheet, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { Colors } from '@/constants/Colors';
 
 type Props = {
   title: string;
   onPress: () => void;
   iconName?: React.ComponentProps<typeof MaterialCommunityIcons>['name'];
+  style?: object;
+  textStyle?: object;
 };
 
-const PrimaryButton = ({ title, onPress, iconName }: Props) => (
-  <TouchableOpacity style={styles.button} onPress={onPress}>
+const PrimaryButton = ({ title, onPress, iconName, style, textStyle }: Props) => (
+  <TouchableOpacity style={[styles.button, style]} onPress={onPress}>
     <View style={styles.content}>
-      {iconName && <MaterialCommunityIcons name={iconName} size={22} color={Colors.light.text} style={styles.icon} />}
-      <Text style={styles.buttonText}>{title}</Text>
+      {iconName && (
+        <MaterialCommunityIcons 
+          name={iconName} 
+          size={22} 
+          color="#F72585" 
+          style={styles.icon} 
+        />
+      )}
+      <Text style={[styles.buttonText, textStyle]}>{title}</Text>
     </View>
   </TouchableOpacity>
 );
 
 const styles = StyleSheet.create({
   button: {
-    backgroundColor: Colors.light.white,
-    paddingVertical: 15,
+    backgroundColor: 'white',
+    paddingVertical: 14,
     paddingHorizontal: 20,
     borderRadius: 25,
     alignItems: 'center',
-    marginVertical: 10,
-    borderWidth: 1.5,
-    borderColor: Colors.light.black,
+    borderWidth: 2,
+    borderColor: 'black',
   },
-  content: { flexDirection: 'row', alignItems: 'center' },
-  icon: { marginRight: 10 },
-  buttonText: { color: Colors.light.text, fontWeight: 'bold', fontSize: 16 },
+  content: { 
+    flexDirection: 'row', 
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  icon: { 
+    marginRight: 10 
+  },
+  buttonText: { 
+    color: '#F72585', // red/pink - matches login/signup screens
+    fontWeight: 'bold', 
+    fontSize: 20, // increased to match login/signup buttons
+  },
 });
 
 export default PrimaryButton;

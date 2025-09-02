@@ -1,32 +1,40 @@
 import React, { useState } from 'react';
 import { TextInput, StyleSheet, Text, View, TouchableOpacity } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { Colors } from '@/constants/Colors';
 
 type Props = {
   label: string;
   value: string;
   setValue: (text: string) => void;
   isPassword?: boolean;
+  labelStyle?: object;
 };
 
-const AuthInput = ({ label, value, setValue, isPassword = false }: Props) => {
+const AuthInput = ({ label, value, setValue, isPassword = false, labelStyle }: Props) => {
     const [isSecure, setIsSecure] = useState(isPassword);
 
     return (
         <View style={styles.container}>
-            <Text style={styles.label}>{label}</Text>
+            <Text style={[styles.label, labelStyle]}>{label}</Text>
             <View style={styles.inputContainer}>
                 <TextInput
-                    style={styles.input}
+                    style={[styles.input, isPassword && styles.passwordInput]}
                     value={value}
                     onChangeText={setValue}
                     secureTextEntry={isSecure}
-                    placeholderTextColor="#777"
+                    placeholderTextColor="#666"
+                    autoCapitalize="none"
                 />
                 {isPassword && (
-                    <TouchableOpacity onPress={() => setIsSecure(!isSecure)}>
-                        <MaterialCommunityIcons name={isSecure ? 'eye-off' : 'eye'} size={24} color={Colors.light.black} />
+                    <TouchableOpacity 
+                        style={styles.eyeIcon}
+                        onPress={() => setIsSecure(!isSecure)}
+                    >
+                        <MaterialCommunityIcons 
+                            name={isSecure ? 'eye-off' : 'eye'} 
+                            size={20} 
+                            color="#666" 
+                        />
                     </TouchableOpacity>
                 )}
             </View>
@@ -35,18 +43,36 @@ const AuthInput = ({ label, value, setValue, isPassword = false }: Props) => {
 };
 
 const styles = StyleSheet.create({
-  container: { marginVertical: 10 },
-  label: { marginBottom: 5, color: Colors.light.text, fontSize: 14, fontWeight: 'bold' },
-  inputContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: Colors.light.white,
-    borderRadius: 25,
-    borderWidth: 1.5,
-    borderColor: Colors.light.black,
-    paddingHorizontal: 15,
-  },
-  input: { flex: 1, paddingVertical: 10, color: Colors.light.text, fontSize: 16 },
+    container: {
+        marginBottom: 24,
+    },
+    label: {
+        fontSize: 18,
+        fontWeight: '500',
+        color: '#FDFFB6', // gold/yellow - matches login/signup screens
+        marginBottom: 12,
+    },
+    inputContainer: {
+        position: 'relative',
+    },
+    input: {
+        backgroundColor: 'white',
+        borderRadius: 25,
+        paddingHorizontal: 16,
+        paddingVertical: 12,
+        fontSize: 16,
+        borderWidth: 2,
+        borderColor: 'black',
+        color: 'black',
+    },
+    passwordInput: {
+        paddingRight: 50, // Add space for eye icon
+    },
+    eyeIcon: {
+        position: 'absolute',
+        right: 16,
+        top: 14,
+    },
 });
 
 export default AuthInput;
