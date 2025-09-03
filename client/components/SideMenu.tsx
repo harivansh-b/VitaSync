@@ -34,6 +34,12 @@ const SideMenu = () => {
       iconColor: '#FFFFFF' // White icon on black background
     },
     { 
+      icon: 'book-open-page-variant', 
+      screen: '/journal', 
+      iconStyle: styles.journalIcon,
+      iconColor: '#FFFFFF' // White icon on purple background
+    },
+    { 
       icon: 'chart-line', 
       screen: '/healthDetails', 
       iconStyle: styles.healthIcon,
@@ -185,6 +191,9 @@ const styles = StyleSheet.create({
   },
   billsIcon: {
     backgroundColor: '#2C3E50', // Dark blue-gray background
+  },
+  journalIcon: {
+    backgroundColor: '#8B5CF6', // Purple background for journal
   },
   healthIcon: {
     backgroundColor: '#F0E6FF', // Very light purple background
