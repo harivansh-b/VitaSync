@@ -8,200 +8,136 @@ import {
   Switch,
   TextInput,
   Alert,
-  Dimensions,
-  KeyboardAvoidingView,
-  Platform,
   Modal,
 } from 'react-native';
 
-const { width } = Dimensions.get('window');
-
-// Custom Switch Component
-const CustomSwitch = ({ value, onValueChange, activeColor = '#4f46e5' }) => (
-  <Switch
-    value={value}
-    onValueChange={onValueChange}
-    trackColor={{ false: '#767577', true: activeColor }}
-    thumbColor={value ? '#ffffff' : '#f4f3f4'}
-    ios_backgroundColor="#767577"
-  />
-);
-
-// Settings Card Component
-const SettingsCard = ({ icon, title, subtitle, rightComponent, onPress, style }) => (
-  <TouchableOpacity
-    style={[styles.settingsCard, style]}
-    onPress={onPress}
-    activeOpacity={0.7}
-  >
-    <View style={styles.cardContent}>
-      <View style={styles.leftSection}>
-        <View style={styles.iconContainer}>
-          <Text style={styles.iconText}>{icon}</Text>
-        </View>
-        <View style={styles.textContainer}>
-          <Text style={styles.cardTitle}>{title}</Text>
-          {subtitle && <Text style={styles.cardSubtitle}>{subtitle}</Text>}
-        </View>
-      </View>
-      {rightComponent}
-    </View>
-  </TouchableOpacity>
-);
-
-// Section Header Component
-const SectionHeader = ({ title }) => (
-  <Text style={styles.sectionHeader}>{title}</Text>
-);
-
-// Modal for theme selection
-const ThemeModal = ({ visible, onClose, currentTheme, onThemeChange }) => (
-  <Modal visible={visible} transparent animationType="slide">
-    <View style={styles.modalOverlay}>
-      <View style={styles.modalContent}>
-        <Text style={styles.modalTitle}>Choose Theme</Text>
-        {[
-          { value: 'light', label: 'Light Mode', icon: '☀️' },
-          { value: 'dark', label: 'Dark Mode', icon: '🌙' },
-          { value: 'system', label: 'System Default', icon: '⚙️' }
-        ].map((option) => (
-          <TouchableOpacity
-            key={option.value}
-            style={[
-              styles.modalOption,
-              currentTheme === option.value && styles.modalOptionSelected
-            ]}
-            onPress={() => {
-              onThemeChange(option.value);
-              onClose();
-            }}
-          >
-            <Text style={styles.modalOptionIcon}>{option.icon}</Text>
-            <Text style={styles.modalOptionText}>{option.label}</Text>
-            {currentTheme === option.value && (
-              <Text style={styles.checkMark}>✓</Text>
-            )}
-          </TouchableOpacity>
-        ))}
-        <TouchableOpacity style={styles.modalCloseButton} onPress={onClose}>
-          <Text style={styles.modalCloseText}>Cancel</Text>
-        </TouchableOpacity>
-      </View>
-    </View>
-  </Modal>
-);
-
-// Language Modal
-const LanguageModal = ({ visible, onClose, currentLanguage, onLanguageChange }) => {
-  const languages = [
-    'English (India)',
-    'English (US)',
-    'Hindi',
-    'Tamil',
-    'Telugu',
-    'Bengali',
-    'Marathi',
-    'Gujarati'
-  ];
-
-  return (
-    <Modal visible={visible} transparent animationType="slide">
-      <View style={styles.modalOverlay}>
-        <View style={styles.modalContent}>
-          <Text style={styles.modalTitle}>Select Language</Text>
-          <ScrollView style={styles.languageList}>
-            {languages.map((lang) => (
-              <TouchableOpacity
-                key={lang}
-                style={[
-                  styles.modalOption,
-                  currentLanguage === lang && styles.modalOptionSelected
-                ]}
-                onPress={() => {
-                  onLanguageChange(lang);
-                  onClose();
-                }}
-              >
-                <Text style={styles.modalOptionText}>{lang}</Text>
-                {currentLanguage === lang && (
-                  <Text style={styles.checkMark}>✓</Text>
-                )}
-              </TouchableOpacity>
-            ))}
-          </ScrollView>
-          <TouchableOpacity style={styles.modalCloseButton} onPress={onClose}>
-            <Text style={styles.modalCloseText}>Cancel</Text>
-          </TouchableOpacity>
-        </View>
-      </View>
-    </Modal>
-  );
-};
-
 export default function VitaBotSettingsScreen() {
-  // Profile state
   const [username, setUsername] = useState('Harivansh B');
   const [email, setEmail] = useState('abc@gmail.com');
-  const [password, setPassword] = useState('********');
-  const [showPassword, setShowPassword] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [isEditingProfile, setIsEditingProfile] = useState(false);
-
-  // App preferences
-  const [theme, setTheme] = useState('light');
+  const [isChangingPassword, setIsChangingPassword] = useState(false);
+  
   const [notifications, setNotifications] = useState(true);
   const [soundEnabled, setSoundEnabled] = useState(true);
-  const [language, setLanguage] = useState('English (India)');
   const [autoSync, setAutoSync] = useState(true);
   const [locationEnabled, setLocationEnabled] = useState(true);
   const [biometricEnabled, setBiometricEnabled] = useState(false);
-
-  // Modal states
+  
+  const [theme, setTheme] = useState('light');
+  const [language, setLanguage] = useState('English (India)');
   const [showThemeModal, setShowThemeModal] = useState(false);
   const [showLanguageModal, setShowLanguageModal] = useState(false);
 
   const handleSaveProfile = () => {
+    if (!username.trim() || !email.trim()) {
+      Alert.alert('Error', 'Username and email cannot be empty!');
+      return;
+    }
+    
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) {
+      Alert.alert('Error', 'Please enter a valid email address!');
+      return;
+    }
+
     setIsEditingProfile(false);
     Alert.alert('Success', 'Profile updated successfully!');
   };
 
   const handlePasswordChange = () => {
-    Alert.prompt(
-      'Change Password',
-      'Enter your new password:',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Change',
-          onPress: (newPassword) => {
-            if (newPassword && newPassword.length >= 6) {
-              setPassword('*'.repeat(newPassword.length));
-              Alert.alert('Success', 'Password changed successfully!');
-            } else if (newPassword) {
-              Alert.alert('Error', 'Password must be at least 6 characters long!');
-            }
-          }
-        }
-      ],
-      'secure-text'
-    );
+    if (!currentPassword || !newPassword || !confirmPassword) {
+      Alert.alert('Error', 'All password fields are required!');
+      return;
+    }
+    
+    if (newPassword.length < 6) {
+      Alert.alert('Error', 'New password must be at least 6 characters long!');
+      return;
+    }
+    
+    if (newPassword !== confirmPassword) {
+      Alert.alert('Error', 'New passwords do not match!');
+      return;
+    }
+
+    // Reset password fields
+    setCurrentPassword('');
+    setNewPassword('');
+    setConfirmPassword('');
+    setIsChangingPassword(false);
+    Alert.alert('Success', 'Password changed successfully!');
   };
 
-
-
-  const showAbout = () => {
-    Alert.alert(
-      'About VitaBot',
-      'VitaBot v1.0.0\nAI Health Assistant\nBuilt with React Native\n\nYour personal health companion for better wellness tracking and medical guidance.',
-      [{ text: 'OK' }]
-    );
+  const handleNotificationToggle = (value) => {
+    setNotifications(value);
+    if (value) {
+      Alert.alert('Notifications Enabled', 'You will receive health reminders and updates.');
+    } else {
+      Alert.alert('Notifications Disabled', 'You will not receive any notifications.');
+    }
   };
 
-  const showHelp = () => {
-    Alert.alert(
-      'Help & Support',
-      'Need help? Contact us:\n\n📧 support@vitabot.com\n🌐 www.vitabot.com/help\n📞 +91-800-VITABOT\n\nWe\'re here to help you stay healthy!',
-      [{ text: 'OK' }]
-    );
+  const handleSoundToggle = (value) => {
+    setSoundEnabled(value);
+    // In a real app, this would configure the sound system
+    console.log('Sound effects:', value ? 'enabled' : 'disabled');
+  };
+
+  const handleAutoSyncToggle = (value) => {
+    setAutoSync(value);
+    if (value) {
+      Alert.alert('Auto-Sync Enabled', 'Your health data will sync automatically.');
+      // In a real app, start sync process
+    } else {
+      Alert.alert('Auto-Sync Disabled', 'You will need to manually sync your data.');
+    }
+  };
+
+  const handleLocationToggle = (value) => {
+    setLocationEnabled(value);
+    if (value) {
+      // In a real app, request location permission
+      Alert.alert('Location Access', 'Location services enabled for better health tracking.');
+    } else {
+      Alert.alert('Location Disabled', 'Location-based features will not work.');
+    }
+  };
+
+  const handleBiometricToggle = (value) => {
+    setBiometricEnabled(value);
+    if (value) {
+      // In a real app, setup biometric authentication
+      Alert.alert('Biometric Setup', 'Biometric authentication has been enabled.');
+    } else {
+      Alert.alert('Biometric Disabled', 'You will use password for authentication.');
+    }
+  };
+
+  const handleThemeChange = (selectedTheme) => {
+    setTheme(selectedTheme);
+    setShowThemeModal(false);
+    
+    // In a real app, apply theme changes
+    switch (selectedTheme) {
+      case 'light':
+        Alert.alert('Theme Changed', 'Light mode activated');
+        break;
+      case 'dark':
+        Alert.alert('Theme Changed', 'Dark mode activated');
+        break;
+      case 'system':
+        Alert.alert('Theme Changed', 'System default theme applied');
+        break;
+    }
+  };
+
+  const handleLanguageChange = (selectedLanguage) => {
+    setLanguage(selectedLanguage);
+    setShowLanguageModal(false);
+    Alert.alert('Language Changed', `App language changed to ${selectedLanguage}`);
   };
 
   const getThemeDisplayText = () => {
@@ -214,29 +150,22 @@ export default function VitaBotSettingsScreen() {
   };
 
   return (
-    <KeyboardAvoidingView 
-      style={styles.container}
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-    >
+    <View style={styles.container}>
       {/* Header */}
       <View style={styles.header}>
-        <View style={styles.headerContent}>
-          <View style={styles.logoContainer}>
-            <View style={styles.logoIcon}>
-              <Text style={styles.logoText}>🏥</Text>
-            </View>
-            <View style={styles.titleContainer}>
-              <Text style={styles.title}>Settings</Text>
-              <Text style={styles.subtitle}>VitaBot Configuration</Text>
-            </View>
-          </View>
+        <View style={styles.logo}>
+          <Text style={styles.logoText}>🏥</Text>
+        </View>
+        <View>
+          <Text style={styles.title}>Settings</Text>
+          <Text style={styles.subtitle}>VitaBot Configuration</Text>
         </View>
       </View>
 
-      <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView style={styles.content}>
         
         {/* Profile Section */}
-        <SectionHeader title="PROFILE" />
+        <Text style={styles.sectionHeader}>PROFILE</Text>
         
         <View style={styles.profileSection}>
           <View style={styles.profileField}>
@@ -274,22 +203,6 @@ export default function VitaBotSettingsScreen() {
             </View>
           </View>
 
-          <View style={styles.profileField}>
-            <Text style={styles.fieldLabel}>Password</Text>
-            <View style={styles.inputContainer}>
-              <Text style={styles.inputIcon}>🔒</Text>
-              <Text style={styles.displayText}>
-                {showPassword ? 'mypassword123' : password}
-              </Text>
-              <TouchableOpacity
-                onPress={() => setShowPassword(!showPassword)}
-                style={styles.eyeButton}
-              >
-                <Text style={styles.eyeIcon}>{showPassword ? '🙈' : '👁️'}</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-
           <View style={styles.profileActions}>
             {isEditingProfile ? (
               <View style={styles.editActions}>
@@ -303,187 +216,295 @@ export default function VitaBotSettingsScreen() {
                   style={styles.saveButton}
                   onPress={handleSaveProfile}
                 >
-                  <Text style={styles.saveButtonText}>Save Changes</Text>
+                  <Text style={styles.saveButtonText}>Save</Text>
                 </TouchableOpacity>
               </View>
             ) : (
-              <View style={styles.editActions}>
-                <TouchableOpacity
-                  style={styles.editButton}
-                  onPress={() => setIsEditingProfile(true)}
-                >
-                  <Text style={styles.editButtonText}>Edit Profile</Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  style={styles.passwordButton}
-                  onPress={handlePasswordChange}
-                >
-                  <Text style={styles.passwordButtonText}>Change Password</Text>
-                </TouchableOpacity>
-              </View>
+              <TouchableOpacity
+                style={styles.editButton}
+                onPress={() => setIsEditingProfile(true)}
+              >
+                <Text style={styles.editButtonText}>Edit Profile</Text>
+              </TouchableOpacity>
             )}
           </View>
         </View>
 
-        {/* App Preferences */}
-        <SectionHeader title="APP PREFERENCES" />
+        {/* Password Section */}
+        <Text style={styles.sectionHeader}>SECURITY</Text>
         
-        <SettingsCard
-          icon="🎨"
-          title="Appearance"
-          subtitle={getThemeDisplayText()}
-          rightComponent={
+        <View style={styles.profileSection}>
+          <TouchableOpacity
+            style={styles.passwordToggle}
+            onPress={() => setIsChangingPassword(!isChangingPassword)}
+          >
+            <Text style={styles.passwordToggleText}>
+              {isChangingPassword ? 'Cancel Password Change' : 'Change Password'}
+            </Text>
+            <Text style={styles.arrow}>{isChangingPassword ? '▲' : '▼'}</Text>
+          </TouchableOpacity>
+
+          {isChangingPassword && (
+            <View style={styles.passwordSection}>
+              <View style={styles.profileField}>
+                <Text style={styles.fieldLabel}>Current Password</Text>
+                <View style={styles.inputContainer}>
+                  <Text style={styles.inputIcon}>🔒</Text>
+                  <TextInput
+                    style={styles.textInput}
+                    value={currentPassword}
+                    onChangeText={setCurrentPassword}
+                    placeholder="Enter current password"
+                    secureTextEntry
+                  />
+                </View>
+              </View>
+
+              <View style={styles.profileField}>
+                <Text style={styles.fieldLabel}>New Password</Text>
+                <View style={styles.inputContainer}>
+                  <Text style={styles.inputIcon}>🔑</Text>
+                  <TextInput
+                    style={styles.textInput}
+                    value={newPassword}
+                    onChangeText={setNewPassword}
+                    placeholder="Enter new password"
+                    secureTextEntry
+                  />
+                </View>
+              </View>
+
+              <View style={styles.profileField}>
+                <Text style={styles.fieldLabel}>Confirm New Password</Text>
+                <View style={styles.inputContainer}>
+                  <Text style={styles.inputIcon}>🔑</Text>
+                  <TextInput
+                    style={styles.textInput}
+                    value={confirmPassword}
+                    onChangeText={setConfirmPassword}
+                    placeholder="Confirm new password"
+                    secureTextEntry
+                  />
+                </View>
+              </View>
+
+              <TouchableOpacity
+                style={styles.changePasswordButton}
+                onPress={handlePasswordChange}
+              >
+                <Text style={styles.changePasswordButtonText}>Update Password</Text>
+              </TouchableOpacity>
+            </View>
+          )}
+
+          <View style={styles.settingsCard}>
+            <View style={styles.cardContent}>
+              <Text style={styles.cardIcon}>{biometricEnabled ? "👆" : "🔐"}</Text>
+              <View style={styles.cardInfo}>
+                <Text style={styles.cardTitle}>Biometric Authentication</Text>
+                <Text style={styles.cardSubtitle}>
+                  {biometricEnabled ? "Fingerprint/Face ID enabled" : "Use password only"}
+                </Text>
+              </View>
+              <Switch
+                value={biometricEnabled}
+                onValueChange={handleBiometricToggle}
+                trackColor={{ false: '#767577', true: '#4f46e5' }}
+                thumbColor={biometricEnabled ? '#ffffff' : '#f4f3f4'}
+              />
+            </View>
+          </View>
+        </View>
+
+        {/* App Preferences */}
+        <Text style={styles.sectionHeader}>APP PREFERENCES</Text>
+        
+        <TouchableOpacity
+          style={styles.settingsCard}
+          onPress={() => setShowThemeModal(true)}
+        >
+          <View style={styles.cardContent}>
+            <Text style={styles.cardIcon}>🎨</Text>
+            <View style={styles.cardInfo}>
+              <Text style={styles.cardTitle}>Appearance</Text>
+              <Text style={styles.cardSubtitle}>{getThemeDisplayText()}</Text>
+            </View>
             <TouchableOpacity
               style={styles.changeButton}
               onPress={() => setShowThemeModal(true)}
             >
               <Text style={styles.changeButtonText}>Change</Text>
             </TouchableOpacity>
-          }
-          onPress={() => setShowThemeModal(true)}
-        />
+          </View>
+        </TouchableOpacity>
 
-        <SettingsCard
-          icon="🔔"
-          title="Notifications"
-          subtitle={notifications ? "All notifications enabled" : "Notifications disabled"}
-          rightComponent={
-            <CustomSwitch
+        <View style={styles.settingsCard}>
+          <View style={styles.cardContent}>
+            <Text style={styles.cardIcon}>🔔</Text>
+            <View style={styles.cardInfo}>
+              <Text style={styles.cardTitle}>Notifications</Text>
+              <Text style={styles.cardSubtitle}>
+                {notifications ? "All notifications enabled" : "Notifications disabled"}
+              </Text>
+            </View>
+            <Switch
               value={notifications}
-              onValueChange={setNotifications}
+              onValueChange={handleNotificationToggle}
+              trackColor={{ false: '#767577', true: '#4f46e5' }}
+              thumbColor={notifications ? '#ffffff' : '#f4f3f4'}
             />
-          }
-        />
+          </View>
+        </View>
 
-        <SettingsCard
-          icon={soundEnabled ? "🔊" : "🔇"}
-          title="Sound Effects"
-          subtitle={soundEnabled ? "App sounds enabled" : "Silent mode"}
-          rightComponent={
-            <CustomSwitch
+        <View style={styles.settingsCard}>
+          <View style={styles.cardContent}>
+            <Text style={styles.cardIcon}>{soundEnabled ? "🔊" : "🔇"}</Text>
+            <View style={styles.cardInfo}>
+              <Text style={styles.cardTitle}>Sound Effects</Text>
+              <Text style={styles.cardSubtitle}>
+                {soundEnabled ? "App sounds enabled" : "Silent mode"}
+              </Text>
+            </View>
+            <Switch
               value={soundEnabled}
-              onValueChange={setSoundEnabled}
+              onValueChange={handleSoundToggle}
+              trackColor={{ false: '#767577', true: '#4f46e5' }}
+              thumbColor={soundEnabled ? '#ffffff' : '#f4f3f4'}
             />
-          }
-        />
+          </View>
+        </View>
 
-        <SettingsCard
-          icon="🌐"
-          title="Language & Region"
-          subtitle={language}
-          rightComponent={
+        <View style={styles.settingsCard}>
+          <View style={styles.cardContent}>
+            <Text style={styles.cardIcon}>{autoSync ? "🔄" : "⏸️"}</Text>
+            <View style={styles.cardInfo}>
+              <Text style={styles.cardTitle}>Auto-Sync Data</Text>
+              <Text style={styles.cardSubtitle}>
+                {autoSync ? "Automatic data synchronization" : "Manual sync required"}
+              </Text>
+            </View>
+            <Switch
+              value={autoSync}
+              onValueChange={handleAutoSyncToggle}
+              trackColor={{ false: '#767577', true: '#4f46e5' }}
+              thumbColor={autoSync ? '#ffffff' : '#f4f3f4'}
+            />
+          </View>
+        </View>
+
+        <View style={styles.settingsCard}>
+          <View style={styles.cardContent}>
+            <Text style={styles.cardIcon}>{locationEnabled ? "📍" : "📍"}</Text>
+            <View style={styles.cardInfo}>
+              <Text style={styles.cardTitle}>Location Services</Text>
+              <Text style={styles.cardSubtitle}>
+                {locationEnabled ? "Location tracking enabled" : "Location services disabled"}
+              </Text>
+            </View>
+            <Switch
+              value={locationEnabled}
+              onValueChange={handleLocationToggle}
+              trackColor={{ false: '#767577', true: '#4f46e5' }}
+              thumbColor={locationEnabled ? '#ffffff' : '#f4f3f4'}
+            />
+          </View>
+        </View>
+
+        <TouchableOpacity
+          style={styles.settingsCard}
+          onPress={() => setShowLanguageModal(true)}
+        >
+          <View style={styles.cardContent}>
+            <Text style={styles.cardIcon}>🌐</Text>
+            <View style={styles.cardInfo}>
+              <Text style={styles.cardTitle}>Language</Text>
+              <Text style={styles.cardSubtitle}>{language}</Text>
+            </View>
             <TouchableOpacity
               style={styles.changeButton}
               onPress={() => setShowLanguageModal(true)}
             >
               <Text style={styles.changeButtonText}>Change</Text>
             </TouchableOpacity>
-          }
-          onPress={() => setShowLanguageModal(true)}
-        />
+          </View>
+        </TouchableOpacity>
 
-        {/* Data & Security */}
-        <SectionHeader title="DATA & SECURITY" />
-        
-        <SettingsCard
-          icon="🔄"
-          title="Auto Sync"
-          subtitle={autoSync ? "Syncing every 15 minutes" : "Manual sync only"}
-          rightComponent={
-            <CustomSwitch
-              value={autoSync}
-              onValueChange={setAutoSync}
-              activeColor="#10b981"
-            />
-          }
-        />
-
-        <SettingsCard
-          icon="📍"
-          title="Location Services"
-          subtitle={locationEnabled ? "Enabled for health tracking" : "Location disabled"}
-          rightComponent={
-            <CustomSwitch
-              value={locationEnabled}
-              onValueChange={setLocationEnabled}
-              activeColor="#f59e0b"
-            />
-          }
-        />
-
-        <SettingsCard
-          icon="🔐"
-          title="Biometric Login"
-          subtitle={biometricEnabled ? "Fingerprint/Face ID enabled" : "Use password only"}
-          rightComponent={
-            <CustomSwitch
-              value={biometricEnabled}
-              onValueChange={setBiometricEnabled}
-              activeColor="#8b5cf6"
-            />
-          }
-        />
-
-        {/* Privacy & Support */}
-        <SectionHeader title="PRIVACY & SUPPORT" />
-        
-        <SettingsCard
-          icon="🛡️"
-          title="Privacy Settings"
-          subtitle="Control data sharing and permissions"
-          rightComponent={<Text style={styles.arrow}>➤</Text>}
-          onPress={() => Alert.alert('Privacy Settings', 'Privacy controls coming soon!')}
-        />
-
-        <SettingsCard
-          icon="💾"
-          title="Backup & Restore"
-          subtitle="Last backup: Today"
-          rightComponent={<Text style={styles.arrow}>➤</Text>}
-          onPress={() => Alert.alert('Backup & Restore', 'Your data is automatically backed up to secure cloud storage.')}
-        />
-
-        <SettingsCard
-          icon="❓"
-          title="Help & Support"
-          subtitle="Get help • FAQ • Contact us"
-          rightComponent={<Text style={styles.arrow}>➤</Text>}
-          onPress={showHelp}
-        />
-
-        <SettingsCard
-          icon="ℹ️"
-          title="About VitaBot"
-          subtitle="Version 1.0.0 • What's new"
-          rightComponent={<Text style={styles.arrow}>➤</Text>}
-          onPress={showAbout}
-        />
-
-
-
-        {/* Footer */}
         <View style={styles.footer}>
           <Text style={styles.footerText}>VitaBot Health Assistant</Text>
           <Text style={styles.footerSubtext}>Version 1.0.0 • Build 2025 September</Text>
         </View>
       </ScrollView>
 
-      {/* Theme Selection Modal */}
-      <ThemeModal
-        visible={showThemeModal}
-        onClose={() => setShowThemeModal(false)}
-        currentTheme={theme}
-        onThemeChange={setTheme}
-      />
+      {/* Theme Modal */}
+      <Modal visible={showThemeModal} transparent animationType="slide">
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContent}>
+            <Text style={styles.modalTitle}>Choose Theme</Text>
+            {[
+              { value: 'light', label: 'Light Mode', icon: '☀️' },
+              { value: 'dark', label: 'Dark Mode', icon: '🌙' },
+              { value: 'system', label: 'System Default', icon: '⚙️' }
+            ].map((option) => (
+              <TouchableOpacity
+                key={option.value}
+                style={[
+                  styles.modalOption,
+                  theme === option.value && styles.modalOptionSelected
+                ]}
+                onPress={() => handleThemeChange(option.value)}
+              >
+                <Text style={styles.modalOptionIcon}>{option.icon}</Text>
+                <Text style={styles.modalOptionText}>{option.label}</Text>
+                {theme === option.value && (
+                  <Text style={styles.checkMark}>✓</Text>
+                )}
+              </TouchableOpacity>
+            ))}
+            <TouchableOpacity 
+              style={styles.modalCloseButton} 
+              onPress={() => setShowThemeModal(false)}
+            >
+              <Text style={styles.modalCloseText}>Cancel</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
 
-      {/* Language Selection Modal */}
-      <LanguageModal
-        visible={showLanguageModal}
-        onClose={() => setShowLanguageModal(false)}
-        currentLanguage={language}
-        onLanguageChange={setLanguage}
-      />
-    </KeyboardAvoidingView>
+      {/* Language Modal */}
+      <Modal visible={showLanguageModal} transparent animationType="slide">
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContent}>
+            <Text style={styles.modalTitle}>Select Language</Text>
+            <ScrollView style={styles.languageList}>
+              {[
+                'English (India)', 'English (US)', 'Hindi', 'Tamil', 
+                'Telugu', 'Bengali', 'Marathi', 'Gujarati'
+              ].map((lang) => (
+                <TouchableOpacity
+                  key={lang}
+                  style={[
+                    styles.modalOption,
+                    language === lang && styles.modalOptionSelected
+                  ]}
+                  onPress={() => handleLanguageChange(lang)}
+                >
+                  <Text style={styles.modalOptionText}>{lang}</Text>
+                  {language === lang && (
+                    <Text style={styles.checkMark}>✓</Text>
+                  )}
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+            <TouchableOpacity 
+              style={styles.modalCloseButton} 
+              onPress={() => setShowLanguageModal(false)}
+            >
+              <Text style={styles.modalCloseText}>Cancel</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+    </View>
   );
 }
 
@@ -492,31 +513,22 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#f8fafc',
   },
-
-  // Header Styles
   header: {
     backgroundColor: '#f1f5f9',
     paddingTop: 50,
     paddingBottom: 20,
     paddingHorizontal: 20,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-    elevation: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
     borderBottomLeftRadius: 25,
     borderBottomRightRadius: 25,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 4,
   },
-  headerContent: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  logoContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  logoIcon: {
+  logo: {
     width: 50,
     height: 50,
     backgroundColor: '#4f46e5',
@@ -524,33 +536,18 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 15,
-    shadowColor: '#4f46e5',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 5,
   },
-  logoText: {
-    fontSize: 24,
-  },
-  titleContainer: {
-    flex: 1,
-  },
+  logoText: { fontSize: 24 },
   title: {
-    fontSize: 28,
-    fontWeight: '800',
+    fontSize: 24,
+    fontWeight: 'bold',
     color: '#dc2626',
-    fontFamily: 'monospace',
-    letterSpacing: 1,
   },
   subtitle: {
     fontSize: 14,
-    fontWeight: '500',
     color: '#64748b',
     marginTop: 2,
   },
-
-  // Content Styles
   content: {
     flex: 1,
     paddingHorizontal: 20,
@@ -562,26 +559,19 @@ const styles = StyleSheet.create({
     marginTop: 30,
     marginBottom: 15,
     marginLeft: 5,
-    letterSpacing: 1,
   },
-
-  // Profile Section Styles
   profileSection: {
     backgroundColor: '#ffffff',
     borderRadius: 16,
     padding: 20,
     marginBottom: 20,
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
+    shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.1,
-    shadowRadius: 8,
-    elevation: 4,
-    borderWidth: 1,
-    borderColor: '#e2e8f0',
+    shadowRadius: 4,
+    elevation: 2,
   },
-  profileField: {
-    marginBottom: 20,
-  },
+  profileField: { marginBottom: 20 },
   fieldLabel: {
     fontSize: 14,
     fontWeight: '600',
@@ -598,60 +588,23 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 12,
   },
-  inputIcon: {
-    fontSize: 18,
-    marginRight: 12,
-  },
-  textInput: {
-    flex: 1,
-    fontSize: 16,
-    color: '#374151',
-  },
+  inputIcon: { fontSize: 18, marginRight: 12 },
+  textInput: { flex: 1, fontSize: 16, color: '#374151' },
   displayText: {
     flex: 1,
     fontSize: 16,
     color: '#374151',
     fontWeight: '500',
   },
-  eyeButton: {
-    padding: 4,
-  },
-  eyeIcon: {
-    fontSize: 18,
-  },
-  profileActions: {
-    marginTop: 10,
-  },
-  editActions: {
-    flexDirection: 'row',
-    gap: 12,
-  },
+  profileActions: { marginTop: 10 },
+  editActions: { flexDirection: 'row', gap: 12 },
   editButton: {
-    flex: 1,
     backgroundColor: '#4f46e5',
     paddingVertical: 12,
     borderRadius: 10,
     alignItems: 'center',
   },
-  editButtonText: {
-    color: '#ffffff',
-    fontWeight: '600',
-    fontSize: 16,
-  },
-  passwordButton: {
-    flex: 1,
-    backgroundColor: '#f1f5f9',
-    paddingVertical: 12,
-    borderRadius: 10,
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: '#4f46e5',
-  },
-  passwordButtonText: {
-    color: '#4f46e5',
-    fontWeight: '600',
-    fontSize: 16,
-  },
+  editButtonText: { color: '#ffffff', fontWeight: '600', fontSize: 16 },
   saveButton: {
     flex: 1,
     backgroundColor: '#10b981',
@@ -659,11 +612,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     alignItems: 'center',
   },
-  saveButtonText: {
-    color: '#ffffff',
-    fontWeight: '600',
-    fontSize: 16,
-  },
+  saveButtonText: { color: '#ffffff', fontWeight: '600', fontSize: 16 },
   cancelButton: {
     flex: 1,
     backgroundColor: '#f3f4f6',
@@ -673,24 +622,41 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#d1d5db',
   },
-  cancelButtonText: {
-    color: '#6b7280',
-    fontWeight: '600',
-    fontSize: 16,
+  cancelButtonText: { color: '#6b7280', fontWeight: '600', fontSize: 16 },
+  passwordToggle: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: 15,
+    borderBottomWidth: 1,
+    borderBottomColor: '#e2e8f0',
+    marginBottom: 10,
   },
-
-  // Settings Card Styles
+  passwordToggleText: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#4f46e5',
+  },
+  passwordSection: {
+    marginTop: 10,
+  },
+  changePasswordButton: {
+    backgroundColor: '#dc2626',
+    paddingVertical: 12,
+    borderRadius: 10,
+    alignItems: 'center',
+    marginTop: 10,
+  },
+  changePasswordButtonText: { color: '#ffffff', fontWeight: '600', fontSize: 16 },
   settingsCard: {
     backgroundColor: '#ffffff',
     borderRadius: 16,
     marginVertical: 4,
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
+    shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.1,
-    shadowRadius: 8,
-    elevation: 4,
-    borderWidth: 1,
-    borderColor: '#e2e8f0',
+    shadowRadius: 4,
+    elevation: 2,
   },
   cardContent: {
     flexDirection: 'row',
@@ -698,37 +664,15 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     padding: 16,
   },
-  leftSection: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flex: 1,
-  },
-  iconContainer: {
-    width: 48,
-    height: 48,
-    backgroundColor: '#4f46e5',
-    borderRadius: 12,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: 16,
-  },
-  iconText: {
-    fontSize: 24,
-  },
-  textContainer: {
-    flex: 1,
-  },
+  cardIcon: { fontSize: 20, marginRight: 16 },
+  cardInfo: { flex: 1 },
   cardTitle: {
     fontSize: 16,
     fontWeight: '600',
     color: '#1f2937',
     marginBottom: 2,
   },
-  cardSubtitle: {
-    fontSize: 14,
-    color: '#6b7280',
-    lineHeight: 18,
-  },
+  cardSubtitle: { fontSize: 14, color: '#6b7280' },
   changeButton: {
     paddingHorizontal: 16,
     paddingVertical: 8,
@@ -737,36 +681,15 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#4f46e5',
   },
-  changeButtonText: {
-    color: '#4f46e5',
-    fontWeight: '600',
-    fontSize: 14,
-  },
-  arrow: {
-    fontSize: 18,
-    color: '#4f46e5',
-    fontWeight: 'bold',
-  },
-
-
-
-  // Footer
+  changeButtonText: { color: '#4f46e5', fontWeight: '600', fontSize: 14 },
+  arrow: { fontSize: 18, color: '#4f46e5', fontWeight: 'bold' },
   footer: {
     alignItems: 'center',
     paddingVertical: 30,
     gap: 4,
   },
-  footerText: {
-    fontSize: 14,
-    color: '#6b7280',
-    fontWeight: '600',
-  },
-  footerSubtext: {
-    fontSize: 12,
-    color: '#9ca3af',
-  },
-
-  // Modal Styles
+  footerText: { fontSize: 14, color: '#6b7280', fontWeight: '600' },
+  footerSubtext: { fontSize: 12, color: '#9ca3af' },
   modalOverlay: {
     flex: 1,
     backgroundColor: 'rgba(0, 0, 0, 0.5)',
@@ -777,16 +700,16 @@ const styles = StyleSheet.create({
     backgroundColor: '#ffffff',
     borderRadius: 20,
     padding: 20,
-    width: width * 0.85,
+    width: '85%',
     maxHeight: '70%',
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.25,
-    shadowRadius: 20,
-    elevation: 10,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.2,
+    shadowRadius: 8,
+    elevation: 8,
   },
   modalTitle: {
-    fontSize: 20,
+    fontSize: 18,
     fontWeight: 'bold',
     color: '#1f2937',
     textAlign: 'center',
@@ -805,21 +728,14 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: '#4f46e5',
   },
-  modalOptionIcon: {
-    fontSize: 20,
-    marginRight: 12,
-  },
+  modalOptionIcon: { fontSize: 20, marginRight: 12 },
   modalOptionText: {
     flex: 1,
     fontSize: 16,
     color: '#374151',
     fontWeight: '500',
   },
-  checkMark: {
-    fontSize: 18,
-    color: '#4f46e5',
-    fontWeight: 'bold',
-  },
+  checkMark: { fontSize: 18, color: '#4f46e5', fontWeight: 'bold' },
   modalCloseButton: {
     marginTop: 20,
     paddingVertical: 12,
@@ -827,12 +743,6 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     alignItems: 'center',
   },
-  modalCloseText: {
-    fontSize: 16,
-    color: '#6b7280',
-    fontWeight: '600',
-  },
-  languageList: {
-    maxHeight: 300,
-  },
+  modalCloseText: { fontSize: 16, color: '#6b7280', fontWeight: '600' },
+  languageList: { maxHeight: 300 },
 });

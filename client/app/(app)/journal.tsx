@@ -7,138 +7,56 @@ import {
   ScrollView,
   TouchableOpacity,
   Alert,
-  Dimensions,
-  Animated,
 } from 'react-native';
-import { Colors } from '@/constants/Colors';
-
-const { width } = Dimensions.get('window');
 
 // Header Component
 const Header = () => (
-  <View style={styles.headerContainer}>
-    <View style={styles.headerContent}>
-      <View style={styles.logoContainer}>
-        <View style={styles.logoIcon}>
-          <Text style={styles.logoText}>🧠</Text>
-        </View>
-        <View style={styles.titleContainer}>
-          <Text style={styles.title}>Vita Sync</Text>
-          <Text style={styles.subtitle}>Mental Health Journal</Text>
-        </View>
-      </View>
+  <View style={styles.header}>
+    <View style={styles.logoIcon}>
+      <Text style={styles.logoText}>🧠</Text>
+    </View>
+    <View>
+      <Text style={styles.title}>Vita Sync</Text>
+      <Text style={styles.subtitle}>Mental Health Journal</Text>
     </View>
   </View>
 );
 
-// Journal Entry Component
-const JournalEntry = ({ content, date, mood, onEdit, onDelete }) => {
-  const [scaleAnim] = useState(new Animated.Value(1));
-
-  const handlePressIn = () => {
-    Animated.spring(scaleAnim, {
-      toValue: 0.98,
-      useNativeDriver: true,
-    }).start();
-  };
-
-  const handlePressOut = () => {
-    Animated.spring(scaleAnim, {
-      toValue: 1,
-      useNativeDriver: true,
-    }).start();
-  };
-
-  const showEntryOptions = () => {
-    Alert.alert(
-      'Journal Entry',
-      `Date: ${date}\nMood: ${mood}\n\n"${content.substring(0, 50)}${content.length > 50 ? '...' : ''}"`,
-      [
-        { text: 'Edit', onPress: onEdit },
-        { text: 'Delete', onPress: onDelete, style: 'destructive' },
-        { text: 'Cancel', style: 'cancel' }
-      ]
-    );
-  };
-
-  const getMoodEmoji = (mood) => {
-    const moodEmojis = {
-      'Happy': '😊',
-      'Sad': '😢',
-      'Anxious': '😰',
-      'Calm': '😌',
-      'Excited': '🤩',
-      'Tired': '😴',
-      'Grateful': '🙏',
-      'Stressed': '😫'
-    };
-    return moodEmojis[mood] || '😐';
-  };
-
-  return (
-    <Animated.View style={[styles.journalCard, { transform: [{ scale: scaleAnim }] }]}>
-      <TouchableOpacity
-        style={styles.journalContent}
-        onPress={showEntryOptions}
-        onPressIn={handlePressIn}
-        onPressOut={handlePressOut}
-        activeOpacity={0.9}
-      >
-        <View style={styles.journalHeader}>
-          <View style={styles.moodContainer}>
-            <Text style={styles.moodEmoji}>{getMoodEmoji(mood)}</Text>
-            <View style={styles.dateContainer}>
-              <Text style={styles.journalDate}>{date}</Text>
-              <Text style={styles.journalMood}>{mood}</Text>
-            </View>
-          </View>
-        </View>
-        
-        <Text style={styles.journalText} numberOfLines={3}>
-          {content}
-        </Text>
-        
-        <View style={styles.journalActions}>
-          <TouchableOpacity style={styles.actionButton} onPress={onEdit}>
-            <Text style={styles.actionIcon}>✏️</Text>
-          </TouchableOpacity>
-        </View>
-      </TouchableOpacity>
-    </Animated.View>
-  );
-};
+// Stats Section Component
+const StatsSection = ({ totalEntries, weeklyEntries }) => (
+  <View style={styles.stats}>
+    <View style={styles.stat}>
+      <Text style={styles.statNum}>{totalEntries}</Text>
+      <Text style={styles.statLabel}>Total</Text>
+    </View>
+    <View style={styles.stat}>
+      <Text style={styles.statNum}>{weeklyEntries}</Text>
+      <Text style={styles.statLabel}>This Week</Text>
+    </View>
+  </View>
+);
 
 // Mood Selector Component
 const MoodSelector = ({ selectedMood, onMoodSelect }) => {
   const moods = [
-    { name: 'Happy', emoji: '😊' },
-    { name: 'Sad', emoji: '😢' },
-    { name: 'Anxious', emoji: '😰' },
-    { name: 'Calm', emoji: '😌' },
-    { name: 'Excited', emoji: '🤩' },
-    { name: 'Tired', emoji: '😴' },
-    { name: 'Grateful', emoji: '🙏' },
-    { name: 'Stressed', emoji: '😫' }
+    { name: 'Happy', emoji: '😊' }, { name: 'Sad', emoji: '😢' },
+    { name: 'Anxious', emoji: '😰' }, { name: 'Calm', emoji: '😌' },
+    { name: 'Excited', emoji: '🤩' }, { name: 'Tired', emoji: '😴' },
+    { name: 'Grateful', emoji: '🙏' }, { name: 'Stressed', emoji: '😫' }
   ];
 
   return (
-    <View style={styles.moodSelectorContainer}>
-      <Text style={styles.moodSelectorTitle}>How are you feeling?</Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.moodSelector}>
+    <View style={styles.moodContainer}>
+      <Text style={styles.moodTitle}>How are you feeling?</Text>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false}>
         {moods.map((mood) => (
           <TouchableOpacity
             key={mood.name}
-            style={[
-              styles.moodOption,
-              selectedMood === mood.name && styles.selectedMoodOption
-            ]}
+            style={[styles.moodOption, selectedMood === mood.name && styles.selectedMood]}
             onPress={() => onMoodSelect(mood.name)}
           >
-            <Text style={styles.moodOptionEmoji}>{mood.emoji}</Text>
-            <Text style={[
-              styles.moodOptionText,
-              selectedMood === mood.name && styles.selectedMoodText
-            ]}>
+            <Text style={styles.moodEmoji}>{mood.emoji}</Text>
+            <Text style={[styles.moodText, selectedMood === mood.name && styles.selectedMoodText]}>
               {mood.name}
             </Text>
           </TouchableOpacity>
@@ -148,44 +66,85 @@ const MoodSelector = ({ selectedMood, onMoodSelect }) => {
   );
 };
 
-// Add Entry Button Component
-const AddEntryButton = ({ onPress, disabled }) => {
-  const [scaleAnim] = useState(new Animated.Value(1));
+// Journal Input Component
+const JournalInput = ({ value, onChangeText, onSubmit, disabled }) => (
+  <View>
+    <View style={styles.inputContainer}>
+      <Text style={styles.inputLabel}>How was your day?</Text>
+      <TextInput
+        placeholder="Share your thoughts and feelings..."
+        style={styles.input}
+        multiline
+        placeholderTextColor="#64748b"
+        value={value}
+        onChangeText={onChangeText}
+        maxLength={1000}
+      />
+      <Text style={styles.charCount}>{value.length}/1000</Text>
+    </View>
 
-  const handlePressIn = () => {
-    if (!disabled) {
-      Animated.spring(scaleAnim, {
-        toValue: 0.95,
-        useNativeDriver: true,
-      }).start();
-    }
+    <TouchableOpacity 
+      style={[styles.addBtn, disabled && styles.disabledBtn]}
+      onPress={onSubmit}
+      disabled={disabled}
+    >
+      <Text style={styles.addIcon}>📝</Text>
+      <Text style={[styles.addText, disabled && styles.disabledText]}>
+        Add Entry
+      </Text>
+    </TouchableOpacity>
+  </View>
+);
+
+// Journal Entry Component
+const JournalEntry = ({ entry, onEdit, onDelete }) => {
+  const getMoodEmoji = (mood) => {
+    const emojis = {
+      'Happy': '😊', 'Sad': '😢', 'Anxious': '😰', 'Calm': '😌',
+      'Excited': '🤩', 'Tired': '😴', 'Grateful': '🙏', 'Stressed': '😫'
+    };
+    return emojis[mood] || '😐';
   };
 
-  const handlePressOut = () => {
-    Animated.spring(scaleAnim, {
-      toValue: 1,
-      useNativeDriver: true,
-    }).start();
+  const showOptions = () => {
+    Alert.alert(
+      'Journal Entry',
+      `${entry.date} • ${entry.mood}\n\n"${entry.content.substring(0, 50)}${entry.content.length > 50 ? '...' : ''}"`,
+      [
+        { text: 'Edit', onPress: () => onEdit(entry) },
+        { text: 'Delete', onPress: () => onDelete(entry), style: 'destructive' },
+        { text: 'Cancel', style: 'cancel' }
+      ]
+    );
   };
 
   return (
-    <Animated.View style={[styles.addButtonContainer, { transform: [{ scale: scaleAnim }] }]}>
-      <TouchableOpacity
-        style={[styles.addButton, disabled && styles.disabledButton]}
-        onPress={onPress}
-        onPressIn={handlePressIn}
-        onPressOut={handlePressOut}
-        activeOpacity={0.9}
-        disabled={disabled}
-      >
-        <Text style={styles.addIcon}>📝</Text>
-        <Text style={[styles.addText, disabled && styles.disabledText]}>Add Entry</Text>
-      </TouchableOpacity>
-    </Animated.View>
+    <TouchableOpacity style={styles.card} onPress={showOptions}>
+      <View style={styles.cardHeader}>
+        <Text style={styles.moodEmoji}>{getMoodEmoji(entry.mood)}</Text>
+        <View style={styles.cardInfo}>
+          <Text style={styles.cardDate}>{entry.date}</Text>
+          <Text style={styles.cardMood}>{entry.mood}</Text>
+        </View>
+        <TouchableOpacity style={styles.editBtn} onPress={() => onEdit(entry)}>
+          <Text>✏️</Text>
+        </TouchableOpacity>
+      </View>
+      <Text style={styles.cardText} numberOfLines={3}>{entry.content}</Text>
+    </TouchableOpacity>
   );
 };
 
-// Main Mental Health Journal Screen
+// Empty State Component
+const EmptyState = () => (
+  <View style={styles.empty}>
+    <Text style={styles.emptyIcon}>📔</Text>
+    <Text style={styles.emptyTitle}>No Entries Yet</Text>
+    <Text style={styles.emptyText}>Start journaling to track your journey</Text>
+  </View>
+);
+
+// Main Screen
 export default function MentalHealthJournalScreen() {
   const [journalEntries, setJournalEntries] = useState([
     {
@@ -219,7 +178,7 @@ export default function MentalHealthJournalScreen() {
 
   const handleAddEntry = () => {
     if (newEntry.trim().length < 10) {
-      Alert.alert('Entry Too Short', 'Please write at least 10 characters to create a meaningful journal entry.');
+      Alert.alert('Entry Too Short', 'Please write at least 10 characters.');
       return;
     }
 
@@ -227,9 +186,7 @@ export default function MentalHealthJournalScreen() {
       id: journalEntries.length + 1,
       content: newEntry.trim(),
       date: new Date().toLocaleDateString('en-IN', { 
-        year: 'numeric', 
-        month: 'short', 
-        day: 'numeric' 
+        year: 'numeric', month: 'short', day: 'numeric' 
       }),
       mood: selectedMood
     };
@@ -237,8 +194,7 @@ export default function MentalHealthJournalScreen() {
     setJournalEntries([entry, ...journalEntries]);
     setNewEntry('');
     setSelectedMood('Happy');
-    
-    Alert.alert('Entry Added', 'Your journal entry has been saved successfully!');
+    Alert.alert('Entry Added', 'Your journal entry has been saved!');
   };
 
   const handleEditEntry = (entry) => {
@@ -254,9 +210,9 @@ export default function MentalHealthJournalScreen() {
               setJournalEntries(journalEntries.map(e => 
                 e.id === entry.id ? { ...e, content: text.trim() } : e
               ));
-              Alert.alert('Updated', 'Your journal entry has been updated.');
+              Alert.alert('Updated', 'Entry updated!');
             } else {
-              Alert.alert('Error', 'Entry must be at least 10 characters long.');
+              Alert.alert('Error', 'Entry must be at least 10 characters.');
             }
           }
         }
@@ -269,7 +225,7 @@ export default function MentalHealthJournalScreen() {
   const handleDeleteEntry = (entry) => {
     Alert.alert(
       'Delete Entry',
-      'Are you sure you want to delete this journal entry?',
+      'Are you sure?',
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -277,7 +233,7 @@ export default function MentalHealthJournalScreen() {
           style: 'destructive',
           onPress: () => {
             setJournalEntries(journalEntries.filter(e => e.id !== entry.id));
-            Alert.alert('Deleted', 'Journal entry has been deleted.');
+            Alert.alert('Deleted', 'Entry deleted.');
           }
         }
       ]
@@ -294,70 +250,25 @@ export default function MentalHealthJournalScreen() {
     return thisWeek.length;
   };
 
-  const getMostCommonMood = () => {
-    const moodCounts = journalEntries.reduce((acc, entry) => {
-      acc[entry.mood] = (acc[entry.mood] || 0) + 1;
-      return acc;
-    }, {});
-    
-    const mostCommon = Object.entries(moodCounts).reduce((a, b) => 
-      moodCounts[a[0]] > moodCounts[b[0]] ? a : b
-    );
-    
-    return mostCommon ? mostCommon[0] : 'Happy';
-  };
-
   return (
     <View style={styles.container}>
       <Header />
       
-      {/* Stats Section */}
-      <View style={styles.statsContainer}>
-        <View style={styles.statCard}>
-          <Text style={styles.statNumber}>{journalEntries.length}</Text>
-          <Text style={styles.statLabel}>Total Entries</Text>
-        </View>
-        <View style={styles.statCard}>
-          <Text style={styles.statNumber}>{getWeeklyStats()}</Text>
-          <Text style={styles.statLabel}>This Week</Text>
-        </View>
-      </View>
+      <StatsSection 
+        totalEntries={journalEntries.length}
+        weeklyEntries={getWeeklyStats()}
+      />
 
-      <ScrollView 
-        style={styles.content} 
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
-      >
-        {/* Mood Selector */}
-        <MoodSelector 
-          selectedMood={selectedMood} 
-          onMoodSelect={setSelectedMood} 
-        />
+      <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
+        <MoodSelector selectedMood={selectedMood} onMoodSelect={setSelectedMood} />
 
-        {/* Input Container */}
-        <View style={styles.inputContainer}>
-          <Text style={styles.inputLabel}>How was your day?</Text>
-          <TextInput
-            placeholder="Share your thoughts, feelings, and experiences from today..."
-            style={styles.input}
-            multiline
-            placeholderTextColor="#64748b"
-            value={newEntry}
-            onChangeText={setNewEntry}
-            maxLength={1000}
-          />
-          <Text style={styles.characterCount}>
-            {newEntry.length}/1000 characters
-          </Text>
-        </View>
-
-        {/* Add Entry Button */}
-        <AddEntryButton 
-          onPress={handleAddEntry}
+        <JournalInput
+          value={newEntry}
+          onChangeText={setNewEntry}
+          onSubmit={handleAddEntry}
           disabled={newEntry.trim().length < 10}
         />
 
-        {/* Journal Entries */}
         <View style={styles.entriesSection}>
           <Text style={styles.entriesTitle}>Recent Entries</Text>
           
@@ -365,21 +276,13 @@ export default function MentalHealthJournalScreen() {
             journalEntries.map((entry) => (
               <JournalEntry
                 key={entry.id}
-                content={entry.content}
-                date={entry.date}
-                mood={entry.mood}
-                onEdit={() => handleEditEntry(entry)}
-                onDelete={() => handleDeleteEntry(entry)}
+                entry={entry}
+                onEdit={handleEditEntry}
+                onDelete={handleDeleteEntry}
               />
             ))
           ) : (
-            <View style={styles.emptyState}>
-              <Text style={styles.emptyIcon}>📔</Text>
-              <Text style={styles.emptyTitle}>No Entries Yet</Text>
-              <Text style={styles.emptySubtitle}>
-                Start journaling to track your mental health journey
-              </Text>
-            </View>
+            <EmptyState />
           )}
         </View>
       </ScrollView>
@@ -394,320 +297,241 @@ const styles = StyleSheet.create({
   },
 
   // Header Styles
-  headerContainer: {
+  header: {
     backgroundColor: '#fdf2f8',
-    paddingTop: 50,
-    paddingBottom: 20,
-    paddingHorizontal: 20,
+    paddingTop: 40,
+    paddingBottom: 15,
+    paddingHorizontal: 15,
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderBottomLeftRadius: 20,
+    borderBottomRightRadius: 20,
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
+    shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
-    shadowRadius: 8,
-    elevation: 8,
-    borderBottomLeftRadius: 25,
-    borderBottomRightRadius: 25,
-  },
-  headerContent: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  logoContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    shadowRadius: 4,
+    elevation: 4,
   },
   logoIcon: {
-    width: 50,
-    height: 50,
+    width: 40,
+    height: 40,
     backgroundColor: '#dc2626',
-    borderRadius: 25,
+    borderRadius: 20,
     justifyContent: 'center',
     alignItems: 'center',
-    marginRight: 15,
-    shadowColor: '#dc2626',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 5,
+    marginRight: 12,
   },
-  logoText: {
-    fontSize: 24,
-  },
-  titleContainer: {
-    flex: 1,
-  },
+  logoText: { fontSize: 20 },
   title: {
-    fontSize: 28,
-    fontWeight: '800',
+    fontSize: 22,
+    fontWeight: 'bold',
     color: '#dc2626',
-    fontFamily: 'monospace',
-    letterSpacing: 1,
   },
   subtitle: {
-    fontSize: 14,
-    fontWeight: '500',
-    color: '#64748b',
-    marginTop: 2,
-  },
-
-  // Stats Section
-  statsContainer: {
-    flexDirection: 'row',
-    paddingHorizontal: 20,
-    paddingTop: 20,
-    gap: 15,
-  },
-  statCard: {
-    flex: 1,
-    backgroundColor: '#ffffff',
-    padding: 16,
-    borderRadius: 16,
-    alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-    elevation: 4,
-    borderWidth: 1,
-    borderColor: '#e2e8f0',
-  },
-  statNumber: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    color: '#dc2626',
-    marginBottom: 4,
-  },
-  statLabel: {
     fontSize: 12,
     color: '#64748b',
-    fontWeight: '600',
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
+    marginTop: 1,
   },
 
-  // Content
-  content: {
-    flex: 1,
-    paddingHorizontal: 20,
-  },
-  scrollContent: {
-    paddingTop: 20,
-    paddingBottom: 30,
-  },
-
-  // Mood Selector
-  moodSelectorContainer: {
-    backgroundColor: '#ffffff',
-    borderRadius: 16,
-    padding: 16,
-    marginBottom: 20,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-    elevation: 4,
-    borderWidth: 1,
-    borderColor: '#e2e8f0',
-  },
-  moodSelectorTitle: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: '#1e293b',
-    marginBottom: 12,
-  },
-  moodSelector: {
+  // Stats Styles
+  stats: {
     flexDirection: 'row',
+    paddingHorizontal: 15,
+    paddingTop: 15,
+    gap: 10,
   },
-  moodOption: {
-    alignItems: 'center',
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    marginRight: 8,
+  stat: {
+    flex: 1,
+    backgroundColor: '#ffffff',
+    padding: 12,
     borderRadius: 12,
-    backgroundColor: '#f1f5f9',
-    minWidth: 60,
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 2,
   },
-  selectedMoodOption: {
-    backgroundColor: '#dc2626',
+  statNum: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: '#dc2626',
   },
-  moodOptionEmoji: {
-    fontSize: 24,
-    marginBottom: 4,
-  },
-  moodOptionText: {
+  statLabel: {
     fontSize: 10,
     color: '#64748b',
     fontWeight: '600',
   },
-  selectedMoodText: {
-    color: '#ffffff',
-  },
 
-  // Input Container
-  inputContainer: {
-    backgroundColor: '#ffffff',
-    borderRadius: 20,
-    padding: 20,
-    marginBottom: 20,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-    elevation: 4,
-    borderWidth: 2,
-    borderColor: '#1e293b',
-    minHeight: 120,
-  },
-  inputLabel: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: '#1e293b',
-    marginBottom: 12,
-  },
-  input: {
-    fontSize: 16,
-    color: '#1e293b',
-    textAlignVertical: 'top',
+  // Content Styles
+  content: {
     flex: 1,
-    minHeight: 60,
-  },
-  characterCount: {
-    fontSize: 12,
-    color: '#64748b',
-    textAlign: 'right',
-    marginTop: 8,
+    paddingHorizontal: 15,
+    paddingTop: 15,
   },
 
-  // Add Button
-  addButtonContainer: {
-    marginBottom: 30,
-  },
-  addButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 16,
-    paddingHorizontal: 30,
-    backgroundColor: '#dc2626',
-    borderRadius: 20,
-    borderWidth: 2,
-    borderColor: '#1e293b',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.15,
-    shadowRadius: 12,
-    elevation: 6,
-  },
-  disabledButton: {
-    backgroundColor: '#9ca3af',
-    borderColor: '#d1d5db',
-  },
-  addIcon: {
-    fontSize: 20,
-    marginRight: 8,
-  },
-  addText: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: '#ffffff',
-    letterSpacing: 0.5,
-  },
-  disabledText: {
-    color: '#d1d5db',
-  },
-
-  // Entries Section
-  entriesSection: {
-    marginBottom: 20,
-  },
-  entriesTitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: '#1e293b',
-    marginBottom: 16,
-  },
-
-  // Journal Card
-  journalCard: {
-    backgroundColor: '#ffffff',
-    borderRadius: 16,
-    marginVertical: 8,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-    elevation: 4,
-    borderWidth: 1,
-    borderColor: '#e2e8f0',
-  },
-  journalContent: {
-    padding: 16,
-  },
-  journalHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 12,
-  },
+  // Mood Selector Styles
   moodContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    backgroundColor: '#ffffff',
+    borderRadius: 12,
+    padding: 12,
+    marginBottom: 15,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 2,
   },
-  moodEmoji: {
-    fontSize: 32,
-    marginRight: 12,
-  },
-  dateContainer: {
-    flex: 1,
-  },
-  journalDate: {
+  moodTitle: {
     fontSize: 14,
-    color: '#64748b',
-    fontWeight: '500',
-  },
-  journalMood: {
-    fontSize: 16,
-    color: '#dc2626',
-    fontWeight: 'bold',
-  },
-  journalText: {
-    fontSize: 16,
-    color: '#1e293b',
-    lineHeight: 24,
-    marginBottom: 12,
-  },
-  journalActions: {
-    alignItems: 'flex-end',
-  },
-  actionButton: {
-    padding: 8,
-    borderRadius: 8,
-    backgroundColor: '#f1f5f9',
-  },
-  actionIcon: {
-    fontSize: 16,
-  },
-
-  // Empty State
-  emptyState: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 40,
-  },
-  emptyIcon: {
-    fontSize: 48,
-    marginBottom: 12,
-  },
-  emptyTitle: {
-    fontSize: 18,
     fontWeight: 'bold',
     color: '#1e293b',
     marginBottom: 8,
   },
-  emptySubtitle: {
+  moodOption: {
+    alignItems: 'center',
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    marginRight: 6,
+    borderRadius: 8,
+    backgroundColor: '#f1f5f9',
+    minWidth: 50,
+  },
+  selectedMood: { backgroundColor: '#dc2626' },
+  moodEmoji: { fontSize: 20, marginBottom: 2 },
+  moodText: {
+    fontSize: 9,
+    color: '#64748b',
+    fontWeight: '600',
+  },
+  selectedMoodText: { color: '#ffffff' },
+
+  // Input Styles
+  inputContainer: {
+    backgroundColor: '#ffffff',
+    borderRadius: 15,
+    padding: 15,
+    marginBottom: 15,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 2,
+    borderWidth: 1,
+    borderColor: '#1e293b',
+    minHeight: 100,
+  },
+  inputLabel: {
     fontSize: 14,
+    fontWeight: 'bold',
+    color: '#1e293b',
+    marginBottom: 8,
+  },
+  input: {
+    fontSize: 14,
+    color: '#1e293b',
+    textAlignVertical: 'top',
+    flex: 1,
+    minHeight: 50,
+  },
+  charCount: {
+    fontSize: 10,
+    color: '#64748b',
+    textAlign: 'right',
+    marginTop: 6,
+  },
+
+  // Add Button Styles
+  addBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 12,
+    paddingHorizontal: 24,
+    backgroundColor: '#dc2626',
+    borderRadius: 15,
+    borderWidth: 1,
+    borderColor: '#1e293b',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.15,
+    shadowRadius: 6,
+    elevation: 3,
+    marginBottom: 20,
+  },
+  disabledBtn: {
+    backgroundColor: '#9ca3af',
+    borderColor: '#d1d5db',
+  },
+  addIcon: { fontSize: 16, marginRight: 6 },
+  addText: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: '#ffffff',
+  },
+  disabledText: { color: '#d1d5db' },
+
+  // Entries Section Styles
+  entriesSection: { marginBottom: 20 },
+  entriesTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: '#1e293b',
+    marginBottom: 12,
+  },
+
+  // Journal Card Styles
+  card: {
+    backgroundColor: '#ffffff',
+    borderRadius: 12,
+    padding: 12,
+    marginVertical: 6,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 2,
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+  },
+  cardHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  cardInfo: { flex: 1 },
+  cardDate: { fontSize: 12, color: '#64748b' },
+  cardMood: {
+    fontSize: 14,
+    color: '#dc2626',
+    fontWeight: 'bold',
+  },
+  editBtn: {
+    padding: 6,
+    borderRadius: 6,
+    backgroundColor: '#f1f5f9',
+  },
+  cardText: {
+    fontSize: 14,
+    color: '#1e293b',
+    lineHeight: 20,
+  },
+
+  // Empty State Styles
+  empty: {
+    alignItems: 'center',
+    paddingVertical: 30,
+  },
+  emptyIcon: { fontSize: 40, marginBottom: 8 },
+  emptyTitle: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: '#1e293b',
+    marginBottom: 6,
+  },
+  emptyText: {
+    fontSize: 12,
     color: '#64748b',
     textAlign: 'center',
-    lineHeight: 20,
   },
 });

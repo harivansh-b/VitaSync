@@ -6,238 +6,66 @@ import {
   ScrollView,
   TouchableOpacity,
   Alert,
-  Dimensions,
-  Modal,
-  Animated,
 } from 'react-native';
-import { Colors } from '@/constants/Colors';
-import * as DocumentPicker from 'expo-document-picker';
-import * as FileSystem from 'expo-file-system';
 
-const { width } = Dimensions.get('window');
-
-// Header Component
-const Header = () => (
-  <View style={styles.headerContainer}>
-    <View style={styles.headerContent}>
-      <View style={styles.logoContainer}>
-        <View style={styles.logoIcon}>
-          <Text style={styles.logoText}>🏥</Text>
-        </View>
-        <View style={styles.titleContainer}>
-          <Text style={styles.title}>Medical Bills</Text>
-          <Text style={styles.subtitle}>Manage your medical documents</Text>
-        </View>
-      </View>
+const BillItem = ({ name, date, amount, onPress }) => (
+  <TouchableOpacity style={styles.billCard} onPress={onPress}>
+    <View style={styles.billInfo}>
+      <Text style={styles.billName}>{name}</Text>
+      <Text style={styles.billDate}>{date}</Text>
+      <Text style={styles.billAmount}>{amount}</Text>
     </View>
-  </View>
+    <View style={styles.actions}>
+      <Text style={styles.actionIcon}>📄</Text>
+      <Text style={styles.actionIcon}>⬇️</Text>
+    </View>
+  </TouchableOpacity>
 );
 
-// Bill Item Component
-const BillItem = ({ name, date, amount, onView, onDownload, onDelete }) => {
-  const [scaleAnim] = useState(new Animated.Value(1));
-
-  const handlePressIn = () => {
-    Animated.spring(scaleAnim, {
-      toValue: 0.98,
-      useNativeDriver: true,
-    }).start();
-  };
-
-  const handlePressOut = () => {
-    Animated.spring(scaleAnim, {
-      toValue: 1,
-      useNativeDriver: true,
-    }).start();
-  };
-
-  const showBillOptions = () => {
-    Alert.alert(
-      name,
-      `Date: ${date}\nAmount: ${amount}`,
-      [
-        { text: 'View Details', onPress: onView },
-        { text: 'Download', onPress: onDownload },
-        { text: 'Delete', onPress: onDelete, style: 'destructive' },
-        { text: 'Cancel', style: 'cancel' }
-      ]
-    );
-  };
-
-  return (
-    <Animated.View style={[styles.billCard, { transform: [{ scale: scaleAnim }] }]}>
-      <TouchableOpacity
-        style={styles.billContent}
-        onPress={showBillOptions}
-        onPressIn={handlePressIn}
-        onPressOut={handlePressOut}
-        activeOpacity={0.9}
-      >
-        <View style={styles.billInfo}>
-          <View style={styles.billHeader}>
-            <Text style={styles.billName}>{name}</Text>
-            <View style={styles.billBadge}>
-              <Text style={styles.billBadgeText}>PDF</Text>
-            </View>
-          </View>
-          <Text style={styles.billDate}>{date}</Text>
-          <Text style={styles.billAmount}>{amount}</Text>
-        </View>
-        
-        <View style={styles.billActions}>
-          <TouchableOpacity 
-            style={styles.actionButton}
-            onPress={onView}
-          >
-            <Text style={styles.actionIcon}>📄</Text>
-          </TouchableOpacity>
-          <TouchableOpacity 
-            style={styles.actionButton}
-            onPress={onDownload}
-          >
-            <Text style={styles.actionIcon}>⬇️</Text>
-          </TouchableOpacity>
-        </View>
-      </TouchableOpacity>
-    </Animated.View>
-  );
-};
-
-// Upload Button Component
-const UploadButton = ({ onPress }) => {
-  const [scaleAnim] = useState(new Animated.Value(1));
-
-  const handlePressIn = () => {
-    Animated.spring(scaleAnim, {
-      toValue: 0.95,
-      useNativeDriver: true,
-    }).start();
-  };
-
-  const handlePressOut = () => {
-    Animated.spring(scaleAnim, {
-      toValue: 1,
-      useNativeDriver: true,
-    }).start();
-  };
-
-  return (
-    <Animated.View style={[styles.uploadButtonContainer, { transform: [{ scale: scaleAnim }] }]}>
-      <TouchableOpacity
-        style={styles.uploadButton}
-        onPress={onPress}
-        onPressIn={handlePressIn}
-        onPressOut={handlePressOut}
-        activeOpacity={0.9}
-      >
-        <Text style={styles.uploadIcon}>⬆️</Text>
-        <Text style={styles.uploadText}>Upload Bills</Text>
-      </TouchableOpacity>
-    </Animated.View>
-  );
-};
-
-// Main Medical Bills Screen
 export default function MedicalBillsScreen() {
   const [bills, setBills] = useState([
-    {
-      id: 4,
-      name: 'Bill - 4',
-      date: 'Aug 28, 2025',
-      amount: '₹2,850',
-      type: 'Consultation'
-    },
-    {
-      id: 3,
-      name: 'Bill - 3',
-      date: 'Aug 15, 2025',
-      amount: '₹1,250',
-      type: 'Lab Tests'
-    },
-    {
-      id: 2,
-      name: 'Bill - 2',
-      date: 'Jul 30, 2025',
-      amount: '₹3,450',
-      type: 'Medicine'
-    },
-    {
-      id: 1,
-      name: 'Bill - 1',
-      date: 'Jul 12, 2025',
-      amount: '₹890',
-      type: 'Check-up'
-    }
+    { id: 1, name: 'Bill - 1', date: 'Aug 28, 2025', amount: '₹2,850' },
+    { id: 2, name: 'Bill - 2', date: 'Aug 15, 2025', amount: '₹1,250' },
+    { id: 3, name: 'Bill - 3', date: 'Jul 30, 2025', amount: '₹3,450' },
   ]);
 
-  const handleViewBill = (bill) => {
+  const handleBillPress = (bill) => {
     Alert.alert(
-      `${bill.name} Details`,
-      `Date: ${bill.date}\nType: ${bill.type}\nAmount: ${bill.amount}\n\nThis feature will open the bill in a document viewer.`,
-      [{ text: 'OK' }]
-    );
-  };
-
-  const handleDownloadBill = (bill) => {
-    Alert.alert(
-      'Download Started',
-      `Downloading ${bill.name}...\n\nThe bill will be saved to your device's Downloads folder.`,
-      [{ text: 'OK' }]
-    );
-  };
-
-  const handleDeleteBill = (bill) => {
-    Alert.alert(
-      'Delete Bill',
-      `Are you sure you want to delete ${bill.name}?`,
+      bill.name,
+      `Date: ${bill.date}\nAmount: ${bill.amount}`,
       [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Delete',
+        { text: 'View', onPress: () => Alert.alert('View', 'Opening bill...') },
+        { text: 'Download', onPress: () => Alert.alert('Download', 'Downloading...') },
+        { 
+          text: 'Delete', 
           style: 'destructive',
-          onPress: () => {
-            setBills(bills.filter(b => b.id !== bill.id));
-            Alert.alert('Deleted', `${bill.name} has been deleted.`);
-          }
-        }
+          onPress: () => setBills(bills.filter(b => b.id !== bill.id))
+        },
+        { text: 'Cancel', style: 'cancel' }
       ]
     );
   };
 
-  const handleUploadBills = async () => {
+  const handleUpload = () => {
     Alert.alert(
-      'Upload Medical Bill',
-      'Choose how you want to add your medical bill:',
+      'Upload Bill',
+      'Choose upload method:',
       [
-        {
-          text: 'Take Photo',
+        { text: 'Camera', onPress: () => Alert.alert('Camera', 'Opening camera...') },
+        { text: 'Gallery', onPress: () => Alert.alert('Gallery', 'Opening gallery...') },
+        { 
+          text: 'Document', 
           onPress: () => {
-            Alert.alert('Camera', 'Camera functionality will open to capture bill image.');
-          }
-        },
-        {
-          text: 'Choose from Gallery',
-          onPress: () => {
-            Alert.alert('Gallery', 'Photo gallery will open to select bill image.');
-          }
-        },
-        {
-          text: 'Select Document',
-          onPress: () => {
-            // Simulate document picker
             const newBill = {
-              id: bills.length + 1,
+              id: Date.now(),
               name: `Bill - ${bills.length + 1}`,
               date: new Date().toLocaleDateString('en-IN', { 
-                year: 'numeric', 
-                month: 'short', 
-                day: 'numeric' 
+                year: 'numeric', month: 'short', day: 'numeric' 
               }),
-              amount: '₹' + Math.floor(Math.random() * 5000 + 500),
-              type: 'New Bill'
+              amount: '₹' + Math.floor(Math.random() * 5000 + 500)
             };
             setBills([newBill, ...bills]);
-            Alert.alert('Success', 'Bill uploaded successfully!');
+            Alert.alert('Success', 'Bill uploaded!');
           }
         },
         { text: 'Cancel', style: 'cancel' }
@@ -245,34 +73,37 @@ export default function MedicalBillsScreen() {
     );
   };
 
-  const getTotalAmount = () => {
-    return bills.reduce((total, bill) => {
-      const amount = parseInt(bill.amount.replace('₹', '').replace(',', ''));
-      return total + amount;
-    }, 0);
-  };
+  const totalAmount = bills.reduce((sum, bill) => 
+    sum + parseInt(bill.amount.replace('₹', '').replace(',', '')), 0
+  );
 
   return (
     <View style={styles.container}>
-      <Header />
-      
-      {/* Stats Section */}
-      <View style={styles.statsContainer}>
-        <View style={styles.statCard}>
-          <Text style={styles.statNumber}>{bills.length}</Text>
-          <Text style={styles.statLabel}>Total Bills</Text>
+      {/* Header */}
+      <View style={styles.header}>
+        <View style={styles.logo}>
+          <Text style={styles.logoText}>🏥</Text>
         </View>
-        <View style={styles.statCard}>
-          <Text style={styles.statNumber}>₹{getTotalAmount().toLocaleString('en-IN')}</Text>
-          <Text style={styles.statLabel}>Total Amount</Text>
+        <View>
+          <Text style={styles.title}>Medical Bills</Text>
+          <Text style={styles.subtitle}>Manage documents</Text>
         </View>
       </View>
 
-      <ScrollView 
-        style={styles.billsList} 
-        contentContainerStyle={styles.billsContent}
-        showsVerticalScrollIndicator={false}
-      >
+      {/* Stats */}
+      <View style={styles.stats}>
+        <View style={styles.stat}>
+          <Text style={styles.statNum}>{bills.length}</Text>
+          <Text style={styles.statLabel}>Bills</Text>
+        </View>
+        <View style={styles.stat}>
+          <Text style={styles.statNum}>₹{totalAmount.toLocaleString('en-IN')}</Text>
+          <Text style={styles.statLabel}>Total</Text>
+        </View>
+      </View>
+
+      {/* Bills List */}
+      <ScrollView style={styles.content}>
         {bills.length > 0 ? (
           bills.map((bill) => (
             <BillItem
@@ -280,26 +111,22 @@ export default function MedicalBillsScreen() {
               name={bill.name}
               date={bill.date}
               amount={bill.amount}
-              onView={() => handleViewBill(bill)}
-              onDownload={() => handleDownloadBill(bill)}
-              onDelete={() => handleDeleteBill(bill)}
+              onPress={() => handleBillPress(bill)}
             />
           ))
         ) : (
-          <View style={styles.emptyState}>
+          <View style={styles.empty}>
             <Text style={styles.emptyIcon}>📄</Text>
-            <Text style={styles.emptyTitle}>No Bills Yet</Text>
-            <Text style={styles.emptySubtitle}>
-              Upload your first medical bill to get started
-            </Text>
+            <Text style={styles.emptyText}>No Bills Yet</Text>
           </View>
         )}
       </ScrollView>
 
       {/* Upload Button */}
-      <View style={styles.uploadSection}>
-        <UploadButton onPress={handleUploadBills} />
-      </View>
+      <TouchableOpacity style={styles.uploadBtn} onPress={handleUpload}>
+        <Text style={styles.uploadIcon}>⬆️</Text>
+        <Text style={styles.uploadText}>Upload Bills</Text>
+      </TouchableOpacity>
     </View>
   );
 }
@@ -309,31 +136,22 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#f8fafc',
   },
-
-  // Header Styles
-  headerContainer: {
+  header: {
     backgroundColor: '#f1f5f9',
     paddingTop: 50,
     paddingBottom: 20,
     paddingHorizontal: 20,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-    elevation: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
     borderBottomLeftRadius: 25,
     borderBottomRightRadius: 25,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 4,
   },
-  headerContent: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  logoContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  logoIcon: {
+  logo: {
     width: 50,
     height: 50,
     backgroundColor: '#4f46e5',
@@ -341,208 +159,126 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 15,
-    shadowColor: '#4f46e5',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 5,
   },
-  logoText: {
-    fontSize: 24,
-  },
-  titleContainer: {
-    flex: 1,
-  },
+  logoText: { fontSize: 24 },
   title: {
-    fontSize: 28,
-    fontWeight: '800',
+    fontSize: 24,
+    fontWeight: 'bold',
     color: '#dc2626',
-    fontFamily: 'monospace',
-    letterSpacing: 1,
   },
   subtitle: {
     fontSize: 14,
-    fontWeight: '500',
     color: '#64748b',
-    marginTop: 2,
   },
-
-  // Stats Section
-  statsContainer: {
+  stats: {
     flexDirection: 'row',
     paddingHorizontal: 20,
     paddingTop: 20,
     gap: 15,
   },
-  statCard: {
+  stat: {
     flex: 1,
     backgroundColor: '#ffffff',
     padding: 16,
     borderRadius: 16,
     alignItems: 'center',
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
+    shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.1,
-    shadowRadius: 8,
-    elevation: 4,
-    borderWidth: 1,
-    borderColor: '#e2e8f0',
+    shadowRadius: 4,
+    elevation: 2,
   },
-  statNumber: {
-    fontSize: 24,
+  statNum: {
+    fontSize: 20,
     fontWeight: 'bold',
     color: '#4f46e5',
-    marginBottom: 4,
   },
   statLabel: {
     fontSize: 12,
     color: '#64748b',
     fontWeight: '600',
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
   },
-
-  // Bills List
-  billsList: {
+  content: {
     flex: 1,
     paddingHorizontal: 20,
-  },
-  billsContent: {
     paddingTop: 20,
-    paddingBottom: 120,
   },
-
-  // Bill Card Styles
   billCard: {
     backgroundColor: '#ffffff',
-    borderRadius: 20,
-    marginVertical: 8,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.1,
-    shadowRadius: 12,
-    elevation: 6,
-    borderWidth: 2,
-    borderColor: '#e2e8f0',
-  },
-  billContent: {
+    borderRadius: 12,
+    padding: 16,
+    marginVertical: 6,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    padding: 20,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 2,
   },
   billInfo: {
     flex: 1,
   },
-  billHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 8,
-  },
   billName: {
-    fontSize: 18,
+    fontSize: 16,
     fontWeight: 'bold',
     color: '#1e293b',
-    marginRight: 10,
-  },
-  billBadge: {
-    backgroundColor: '#4f46e5',
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 8,
-  },
-  billBadgeText: {
-    fontSize: 10,
-    color: '#ffffff',
-    fontWeight: '600',
+    marginBottom: 4,
   },
   billDate: {
-    fontSize: 14,
+    fontSize: 12,
     color: '#64748b',
     marginBottom: 4,
-    fontWeight: '500',
   },
   billAmount: {
-    fontSize: 16,
+    fontSize: 14,
     fontWeight: 'bold',
     color: '#059669',
   },
-  billActions: {
+  actions: {
     flexDirection: 'row',
-    gap: 12,
-  },
-  actionButton: {
-    width: 44,
-    height: 44,
-    backgroundColor: '#f1f5f9',
-    borderRadius: 12,
-    justifyContent: 'center',
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: '#cbd5e1',
+    gap: 8,
   },
   actionIcon: {
-    fontSize: 20,
+    fontSize: 18,
+    padding: 8,
   },
-
-  // Upload Section
-  uploadSection: {
+  uploadBtn: {
     position: 'absolute',
     bottom: 30,
     left: 20,
     right: 20,
-  },
-  uploadButtonContainer: {
-    backgroundColor: '#ffffff',
-    borderRadius: 25,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.15,
-    shadowRadius: 20,
-    elevation: 10,
-  },
-  uploadButton: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 18,
-    paddingHorizontal: 30,
+    paddingVertical: 16,
     backgroundColor: '#4f46e5',
     borderRadius: 25,
-    borderWidth: 2,
-    borderColor: '#1e293b',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.2,
+    shadowRadius: 8,
+    elevation: 6,
   },
   uploadIcon: {
-    fontSize: 24,
-    marginRight: 12,
+    fontSize: 20,
+    marginRight: 8,
   },
   uploadText: {
-    fontSize: 18,
+    fontSize: 16,
     fontWeight: 'bold',
     color: '#ffffff',
-    letterSpacing: 0.5,
   },
-
-  // Empty State
-  emptyState: {
+  empty: {
     alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 60,
+    paddingVertical: 40,
   },
   emptyIcon: {
-    fontSize: 64,
+    fontSize: 48,
     marginBottom: 16,
   },
-  emptyTitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: '#1e293b',
-    marginBottom: 8,
-  },
-  emptySubtitle: {
+  emptyText: {
     fontSize: 16,
     color: '#64748b',
-    textAlign: 'center',
-    lineHeight: 22,
   },
 });
