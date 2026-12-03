@@ -1,2 +1,7 @@
 .vscode
 node_modules
+.env*
+!.env.example
+server/.env.local
+__pycache__/
+*.pyc
