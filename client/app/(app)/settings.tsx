@@ -71,7 +71,7 @@ export default function VitaBotSettingsScreen() {
     Alert.alert('Success', 'Password changed successfully!');
   };
 
-  const handleNotificationToggle = (value) => {
+  const handleNotificationToggle = (value: boolean) => {
     setNotifications(value);
     if (value) {
       Alert.alert('Notifications Enabled', 'You will receive health reminders and updates.');
@@ -80,13 +80,13 @@ export default function VitaBotSettingsScreen() {
     }
   };
 
-  const handleSoundToggle = (value) => {
+  const handleSoundToggle = (value: boolean) => {
     setSoundEnabled(value);
     // In a real app, this would configure the sound system
     console.log('Sound effects:', value ? 'enabled' : 'disabled');
   };
 
-  const handleAutoSyncToggle = (value) => {
+  const handleAutoSyncToggle = (value: boolean) => {
     setAutoSync(value);
     if (value) {
       Alert.alert('Auto-Sync Enabled', 'Your health data will sync automatically.');
@@ -96,7 +96,7 @@ export default function VitaBotSettingsScreen() {
     }
   };
 
-  const handleLocationToggle = (value) => {
+  const handleLocationToggle = (value: boolean) => {
     setLocationEnabled(value);
     if (value) {
       // In a real app, request location permission
@@ -106,7 +106,7 @@ export default function VitaBotSettingsScreen() {
     }
   };
 
-  const handleBiometricToggle = (value) => {
+  const handleBiometricToggle = (value: boolean) => {
     setBiometricEnabled(value);
     if (value) {
       // In a real app, setup biometric authentication
@@ -116,7 +116,7 @@ export default function VitaBotSettingsScreen() {
     }
   };
 
-  const handleThemeChange = (selectedTheme) => {
+  const handleThemeChange = (selectedTheme: string) => {
     setTheme(selectedTheme);
     setShowThemeModal(false);
     
@@ -134,7 +134,7 @@ export default function VitaBotSettingsScreen() {
     }
   };
 
-  const handleLanguageChange = (selectedLanguage) => {
+  const handleLanguageChange = (selectedLanguage: string) => {
     setLanguage(selectedLanguage);
     setShowLanguageModal(false);
     Alert.alert('Language Changed', `App language changed to ${selectedLanguage}`);

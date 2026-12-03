@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -10,8 +10,17 @@ import {
   Modal,
   Dimensions,
 } from 'react-native';
+import { api } from '@/lib/api';
 
 const { width } = Dimensions.get('window');
+type HealthData = {
+  name: string; age: number | string; gender: string; height: number | string; weight: number | string;
+  bloodGroup: string; heartRate: number | string; bloodPressure: string; bloodOxygen: number | string; temperature: number | string;
+};
+type HealthField = { key: keyof HealthData; label: string; unit: string; fullWidth: boolean };
+type HealthCardProps = { label: string; value: HealthData[keyof HealthData]; unit: string; onEdit: () => void; fullWidth: boolean };
+type EditModalProps = { visible: boolean; onClose: () => void; label: string; value: HealthData[keyof HealthData] | ''; unit: string; onSave: (value: string) => void };
+type EditState = { visible: boolean; field: keyof HealthData; label: string; value: HealthData[keyof HealthData] | ''; unit: string };
 
 // Compact Header
 const Header = () => (
@@ -27,7 +36,7 @@ const Header = () => (
 );
 
 // Compact Health Card
-const HealthCard = ({ label, value, unit, onEdit, fullWidth }) => {
+const HealthCard = ({ label, value, unit, onEdit, fullWidth }: HealthCardProps) => {
   const displayValue = unit ? `${value} ${unit}` : value;
   
   return (
@@ -42,7 +51,7 @@ const HealthCard = ({ label, value, unit, onEdit, fullWidth }) => {
 };
 
 // Compact Edit Modal
-const EditModal = ({ visible, onClose, label, value, unit, onSave }) => {
+const EditModal = ({ visible, onClose, label, value, unit, onSave }: EditModalProps) => {
   const [editValue, setEditValue] = useState(value?.toString() || '');
 
   const handleSave = () => {
@@ -84,7 +93,7 @@ const EditModal = ({ visible, onClose, label, value, unit, onSave }) => {
 
 // Main Screen
 export default function HealthDetailsScreen() {
-  const [healthData, setHealthData] = useState({
+  const [healthData, setHealthData] = useState<HealthData>({
     name: 'Harivansh B',
     age: 18,
     gender: 'Male',
@@ -97,15 +106,31 @@ export default function HealthDetailsScreen() {
     temperature: 98
   });
 
-  const [editModal, setEditModal] = useState({
+  const [editModal, setEditModal] = useState<EditState>({
     visible: false,
-    field: '',
+    field: '' as keyof HealthData,
     label: '',
     value: '',
     unit: ''
   });
 
-  const healthFields = [
+  useEffect(() => {
+    api.getProfile().then((profile) => setHealthData((current) => ({
+      ...current,
+      name: profile.name || current.name,
+      age: profile.age ?? current.age,
+      gender: profile.gender ?? current.gender,
+      height: profile.height_cm ?? current.height,
+      weight: profile.weight_kg ?? current.weight,
+      bloodGroup: profile.blood_group ?? current.bloodGroup,
+      heartRate: profile.heart_rate ?? current.heartRate,
+      bloodPressure: profile.blood_pressure ?? current.bloodPressure,
+      bloodOxygen: profile.blood_oxygen ?? current.bloodOxygen,
+      temperature: profile.temperature_f ?? current.temperature,
+    }))).catch(() => undefined);
+  }, []);
+
+  const healthFields: HealthField[] = [
     { key: 'name', label: 'Name', unit: '', fullWidth: true },
     { key: 'age', label: 'Age', unit: 'years', fullWidth: false },
     { key: 'gender', label: 'Gender', unit: '', fullWidth: false },
@@ -118,19 +143,22 @@ export default function HealthDetailsScreen() {
     { key: 'temperature', label: 'Temperature', unit: '°F', fullWidth: false }
   ];
 
-  const handleEdit = (field) => {
+  const handleEdit = (field: keyof HealthData) => {
     const fieldInfo = healthFields.find(f => f.key === field);
+    if (!fieldInfo) return;
     setEditModal({
       visible: true,
-      field: field,
+      field,
       label: fieldInfo.label,
       value: healthData[field],
       unit: fieldInfo.unit
     });
   };
 
-  const handleSave = (field, value) => {
-    setHealthData(prev => ({ ...prev, [field]: value }));
+  const handleSave = (field: keyof HealthData, value: string) => {
+    const next = { ...healthData, [field]: value };
+    setHealthData(next);
+    api.updateProfile({ name: String(next.name), age: Number(next.age), gender: String(next.gender), height_cm: Number(next.height), weight_kg: Number(next.weight), blood_group: String(next.bloodGroup), heart_rate: Number(next.heartRate), blood_pressure: String(next.bloodPressure), blood_oxygen: Number(next.bloodOxygen), temperature_f: Number(next.temperature) }).catch(() => undefined);
     Alert.alert('Updated', `${editModal.label} updated!`);
   };
 
@@ -149,9 +177,9 @@ export default function HealthDetailsScreen() {
 
   const getHealthScore = () => {
     let score = 100;
-    const hr = healthData.heartRate;
-    const oxygen = healthData.bloodOxygen;
-    const temp = healthData.temperature;
+    const hr = Number(healthData.heartRate);
+    const oxygen = Number(healthData.bloodOxygen);
+    const temp = Number(healthData.temperature);
     
     if (hr < 60 || hr > 100) score -= 10;
     if (oxygen < 95) score -= 15;
@@ -211,12 +239,13 @@ export default function HealthDetailsScreen() {
 
       {/* Edit Modal */}
       <EditModal
+        key={`${editModal.field}-${editModal.visible}`}
         visible={editModal.visible}
         onClose={() => setEditModal({ ...editModal, visible: false })}
         label={editModal.label}
         value={editModal.value}
         unit={editModal.unit}
-        onSave={(value) => handleSave(editModal.field, value)}
+          onSave={(value) => handleSave(editModal.field, value)}
       />
     </View>
   );

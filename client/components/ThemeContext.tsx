@@ -1,10 +1,6 @@
 // components/ThemeContext.tsx
-import React, { createContext, useContext, useState, useEffect } from 'react';
-import {
-  ColorSchemeName,
-  useColorScheme,
-  StatusBar
-} from 'react-native';
+import React, { createContext, useCallback, useContext, useState, useEffect } from 'react';
+import { useColorScheme, StatusBar } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Colors } from '@/constants/Colors';
 
@@ -37,19 +33,7 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
   const [isDarkMode, setIsDarkMode] = useState(false); // Initialize with false instead of relying on systemColorScheme
   const [isLoading, setIsLoading] = useState(true);
 
-  // Load theme preference on mount
-  useEffect(() => {
-    loadThemePreference();
-  }, []);
-
-  // Update theme when system theme changes (only if in system mode)
-  useEffect(() => {
-    if (themeMode === 'system' && systemColorScheme !== null) {
-      setIsDarkMode(systemColorScheme === 'dark');
-    }
-  }, [systemColorScheme, themeMode]);
-
-  const loadThemePreference = async () => {
+  const loadThemePreference = useCallback(async () => {
     try {
       setIsLoading(true);
       const savedTheme = await AsyncStorage.getItem('themeMode');
@@ -76,7 +60,14 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [systemColorScheme]);
+
+  // Load theme preference on mount.
+  // AsyncStorage is an external system; hydration intentionally updates state once on mount.
+  // eslint-disable-next-line react-hooks/set-state-in-effect
+  useEffect(() => { void loadThemePreference(); }, [loadThemePreference]);
+
+  const effectiveDarkMode = themeMode === 'system' ? systemColorScheme === 'dark' : isDarkMode;
 
   const saveThemePreference = async (mode: 'light' | 'dark' | 'system') => {
     try {
@@ -102,10 +93,10 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
     }
   };
 
-  const colors = isDarkMode ? Colors.dark : Colors.light;
+  const colors = effectiveDarkMode ? Colors.dark : Colors.light;
 
   const contextValue: ThemeContextType = {
-    isDarkMode,
+    isDarkMode: effectiveDarkMode,
     toggleTheme,
     colors,
     setThemeMode,
@@ -115,11 +106,7 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
 
   return (
     <ThemeContext.Provider value={contextValue}>
-      <StatusBar 
-        barStyle={isDarkMode ? 'light-content' : 'dark-content'}
-        backgroundColor={colors.background}
-        translucent={false}
-      />
+      <StatusBar barStyle={effectiveDarkMode ? 'light-content' : 'dark-content'} />
       {children}
     </ThemeContext.Provider>
   );

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -8,6 +8,11 @@ import {
   TouchableOpacity,
   Alert,
 } from 'react-native';
+import { api } from '@/lib/api';
+
+type Mood = 'Happy' | 'Sad' | 'Anxious' | 'Calm' | 'Excited' | 'Tired' | 'Grateful' | 'Stressed';
+type JournalRecord = { id: string | number; content: string; date: string; mood: Mood };
+type JournalInputProps = { value: string; onChangeText: (value: string) => void; onSubmit: () => void; disabled: boolean };
 
 // Header Component
 const Header = () => (
@@ -23,7 +28,7 @@ const Header = () => (
 );
 
 // Stats Section Component
-const StatsSection = ({ totalEntries, weeklyEntries }) => (
+const StatsSection = ({ totalEntries, weeklyEntries }: { totalEntries: number; weeklyEntries: number }) => (
   <View style={styles.stats}>
     <View style={styles.stat}>
       <Text style={styles.statNum}>{totalEntries}</Text>
@@ -37,7 +42,7 @@ const StatsSection = ({ totalEntries, weeklyEntries }) => (
 );
 
 // Mood Selector Component
-const MoodSelector = ({ selectedMood, onMoodSelect }) => {
+const MoodSelector = ({ selectedMood, onMoodSelect }: { selectedMood: Mood; onMoodSelect: (mood: Mood) => void }) => {
   const moods = [
     { name: 'Happy', emoji: '😊' }, { name: 'Sad', emoji: '😢' },
     { name: 'Anxious', emoji: '😰' }, { name: 'Calm', emoji: '😌' },
@@ -53,7 +58,7 @@ const MoodSelector = ({ selectedMood, onMoodSelect }) => {
           <TouchableOpacity
             key={mood.name}
             style={[styles.moodOption, selectedMood === mood.name && styles.selectedMood]}
-            onPress={() => onMoodSelect(mood.name)}
+            onPress={() => onMoodSelect(mood.name as Mood)}
           >
             <Text style={styles.moodEmoji}>{mood.emoji}</Text>
             <Text style={[styles.moodText, selectedMood === mood.name && styles.selectedMoodText]}>
@@ -67,7 +72,7 @@ const MoodSelector = ({ selectedMood, onMoodSelect }) => {
 };
 
 // Journal Input Component
-const JournalInput = ({ value, onChangeText, onSubmit, disabled }) => (
+const JournalInput = ({ value, onChangeText, onSubmit, disabled }: JournalInputProps) => (
   <View>
     <View style={styles.inputContainer}>
       <Text style={styles.inputLabel}>How was your day?</Text>
@@ -97,9 +102,9 @@ const JournalInput = ({ value, onChangeText, onSubmit, disabled }) => (
 );
 
 // Journal Entry Component
-const JournalEntry = ({ entry, onEdit, onDelete }) => {
-  const getMoodEmoji = (mood) => {
-    const emojis = {
+const JournalEntry = ({ entry, onEdit, onDelete }: { entry: JournalRecord; onEdit: (entry: JournalRecord) => void; onDelete: (entry: JournalRecord) => void }) => {
+  const getMoodEmoji = (mood: Mood) => {
+    const emojis: Record<Mood, string> = {
       'Happy': '😊', 'Sad': '😢', 'Anxious': '😰', 'Calm': '😌',
       'Excited': '🤩', 'Tired': '😴', 'Grateful': '🙏', 'Stressed': '😫'
     };
@@ -146,7 +151,7 @@ const EmptyState = () => (
 
 // Main Screen
 export default function MentalHealthJournalScreen() {
-  const [journalEntries, setJournalEntries] = useState([
+  const [journalEntries, setJournalEntries] = useState<JournalRecord[]>([
     {
       id: 1,
       content: 'Today was a great day! I felt really productive and accomplished a lot of tasks. The weather was beautiful and I went for a nice walk in the park.',
@@ -174,7 +179,11 @@ export default function MentalHealthJournalScreen() {
   ]);
 
   const [newEntry, setNewEntry] = useState('');
-  const [selectedMood, setSelectedMood] = useState('Happy');
+  const [selectedMood, setSelectedMood] = useState<Mood>('Happy');
+
+  useEffect(() => {
+    api.listJournal().then((entries) => setJournalEntries(entries.map((entry) => ({ id: entry.id, content: entry.content, date: new Date(entry.created_at).toLocaleDateString('en-IN', { year: 'numeric', month: 'short', day: 'numeric' }), mood: entry.mood as Mood })))).catch(() => undefined);
+  }, []);
 
   const handleAddEntry = () => {
     if (newEntry.trim().length < 10) {
@@ -183,7 +192,7 @@ export default function MentalHealthJournalScreen() {
     }
 
     const entry = {
-      id: journalEntries.length + 1,
+      id: Date.now(),
       content: newEntry.trim(),
       date: new Date().toLocaleDateString('en-IN', { 
         year: 'numeric', month: 'short', day: 'numeric' 
@@ -191,13 +200,13 @@ export default function MentalHealthJournalScreen() {
       mood: selectedMood
     };
 
-    setJournalEntries([entry, ...journalEntries]);
+    api.createJournal({ content: entry.content, mood: entry.mood }).then((created) => setJournalEntries((current) => [{ id: Number(created.id) || Date.now(), content: created.content, date: new Date(created.created_at).toLocaleDateString('en-IN', { year: 'numeric', month: 'short', day: 'numeric' }), mood: created.mood as Mood }, ...current])).catch(() => setJournalEntries((current) => [entry, ...current]));
     setNewEntry('');
     setSelectedMood('Happy');
     Alert.alert('Entry Added', 'Your journal entry has been saved!');
   };
 
-  const handleEditEntry = (entry) => {
+  const handleEditEntry = (entry: JournalRecord) => {
     Alert.prompt(
       'Edit Entry',
       'Update your journal entry:',
@@ -205,7 +214,7 @@ export default function MentalHealthJournalScreen() {
         { text: 'Cancel', style: 'cancel' },
         {
           text: 'Save',
-          onPress: (text) => {
+           onPress: (text?: string) => {
             if (text && text.trim().length >= 10) {
               setJournalEntries(journalEntries.map(e => 
                 e.id === entry.id ? { ...e, content: text.trim() } : e
@@ -222,7 +231,7 @@ export default function MentalHealthJournalScreen() {
     );
   };
 
-  const handleDeleteEntry = (entry) => {
+  const handleDeleteEntry = (entry: JournalRecord) => {
     Alert.alert(
       'Delete Entry',
       'Are you sure?',
@@ -232,7 +241,8 @@ export default function MentalHealthJournalScreen() {
           text: 'Delete',
           style: 'destructive',
           onPress: () => {
-            setJournalEntries(journalEntries.filter(e => e.id !== entry.id));
+              setJournalEntries(journalEntries.filter(e => e.id !== entry.id));
+            if (typeof entry.id === 'string') api.deleteJournal(entry.id).catch(() => undefined);
             Alert.alert('Deleted', 'Entry deleted.');
           }
         }

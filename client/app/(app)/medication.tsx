@@ -1,7 +1,11 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert } from 'react-native';
+import { api } from '@/lib/api';
 
-const MedItem = ({ med, onToggle, onPress }) => (
+type Medication = { id: string | number; name: string; time: string; taken: boolean; dosage?: string };
+type MedItemProps = { med: Medication; onToggle: (id: string | number, taken: boolean) => void; onPress: () => void };
+
+const MedItem = ({ med, onToggle, onPress }: MedItemProps) => (
   <TouchableOpacity style={styles.medCard} onPress={onPress}>
     <View style={styles.medIcon}>
       <Text>💊</Text>
@@ -22,7 +26,7 @@ const MedItem = ({ med, onToggle, onPress }) => (
 );
 
 export default function MedicationScreen() {
-  const [medications, setMedications] = useState([
+  const [medications, setMedications] = useState<Medication[]>([
     { id: 1, name: 'Paracetamol - 650', time: 'Morning - 10.00 a.m', taken: true },
     { id: 2, name: 'Cetirizine Tablet', time: 'Morning - 10.00 a.m', taken: true },
     { id: 3, name: 'Dry Cough Syrup', time: 'Morning - 8.00 a.m', taken: true },
@@ -31,13 +35,18 @@ export default function MedicationScreen() {
     { id: 6, name: 'Dry Cough Syrup', time: 'Evening - 6.00 p.m', taken: false }
   ]);
 
-  const toggleMed = (id, taken) => {
+  useEffect(() => {
+    api.listMedications().then(setMedications).catch(() => undefined);
+  }, []);
+
+  const toggleMed = (id: string | number, taken: boolean) => {
     setMedications(meds => meds.map(med => 
       med.id === id ? { ...med, taken } : med
     ));
+    if (typeof id === 'string') api.updateMedication(id, taken).catch(() => undefined);
   };
 
-  const handleMedPress = (med) => {
+  const handleMedPress = (med: Medication) => {
     Alert.alert(
       med.name,
       `${med.time} - ${med.taken ? 'Taken' : 'Pending'}`,
@@ -57,6 +66,7 @@ export default function MedicationScreen() {
                 style: 'destructive',
                 onPress: () => {
                   setMedications(meds => meds.filter(m => m.id !== med.id));
+                  if (typeof med.id === 'string') api.deleteMedication(med.id).catch(() => undefined);
                   Alert.alert('Deleted', `${med.name} removed.`);
                 }
               }
@@ -81,7 +91,7 @@ export default function MedicationScreen() {
             time: times[Math.floor(Math.random() * times.length)],
             taken: false
           };
-          setMedications(meds => [...meds, newMed]);
+          api.createMedication({ name: newMed.name, time: newMed.time }).then((created) => setMedications(meds => [...meds, created])).catch(() => setMedications(meds => [...meds, newMed]));
           Alert.alert('Added', 'Medication added!');
         }
       },
