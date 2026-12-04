@@ -5,3 +5,11 @@ node_modules
 server/.env.local
 __pycache__/
 *.pyc
+
+# Local health data
+server/data/
+server/server/data/
+
+# Editor and assistant settings
+.vscode/
+.claude/
