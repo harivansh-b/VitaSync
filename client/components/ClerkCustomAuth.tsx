@@ -1,29 +1,155 @@
 import React, { useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { useSignIn, useSignUp } from '@clerk/expo';
+import { useSignIn, useSignUp, useSSO } from '@clerk/expo';
+import AuthFrame from './AuthFrame';
+import { Button, Field, T, Tap } from './kit';
+
+type Result = Promise<{ error: unknown }>;
+const reason = (error: unknown) => {
+  const known = error as { longMessage?: string; message?: string; errors?: { longMessage?: string; message?: string }[] } | null;
+  return known?.errors?.[0]?.longMessage || known?.longMessage || known?.message || 'Please try again.';
+};
+/** Clerk returns errors rather than throwing them. */
+const must = async (result: Result) => { const { error } = await result; if (error) throw error; };
 
 export default function ClerkCustomAuth({ mode }: { mode: 'signIn' | 'signUp' }) {
   return mode === 'signIn' ? <ClerkSignIn /> : <ClerkSignUp />;
 }
 
+function useSubmit() {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const run = async (work: () => Promise<void>) => {
+    setBusy(true); setError(null);
+    try { await work(); } catch (problem) { setError(reason(problem)); } finally { setBusy(false); }
+  };
+  return { busy, error, setError, run };
+}
+
 function ClerkSignIn() {
-  const { signIn } = useSignIn(); const router = useRouter();
-  const [email, setEmail] = useState(''); const [password, setPassword] = useState(''); const [busy, setBusy] = useState(false);
-  const submit = async () => { if (!email || !password) return Alert.alert('Complete your details', 'Enter your email and password.'); setBusy(true); try { const result = await signIn.password({ identifier: email.trim(), password }); if (result.error) throw result.error; const finalized = await signIn.finalize(); if (finalized.error) throw finalized.error; router.replace('/(app)'); } catch (error) { Alert.alert('Sign in failed', error instanceof Error ? error.message : 'Please try again.'); } finally { setBusy(false); } };
-  return <AuthFrame title="Welcome back" subtitle="Sign in securely with Clerk" fields={<><Field label="Email" value={email} onChangeText={setEmail} keyboardType="email-address" /><Field label="Password" value={password} onChangeText={setPassword} secureTextEntry /></>} action={submit} actionLabel={busy ? 'Signing in…' : 'Sign in'} footer="New to VitaSync?" footerAction="Create an account" onFooter={() => router.replace('/signup')} />;
+  const { signIn } = useSignIn();
+  const router = useRouter();
+  const [step, setStep] = useState<'password' | 'code' | 'app' | 'reset'>('password');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [code, setCode] = useState('');
+  const form = useSubmit();
+  const { setError, run } = form;
+
+  const finish = async () => {
+    if (signIn.status === 'complete') { await must(signIn.finalize()); router.replace('/'); return; }
+    // A new device, or an account with two-step sign-in, needs a code as well.
+    const factors = signIn.supportedSecondFactors.map((factor) => factor.strategy);
+    setCode('');
+    if (factors.includes('totp')) return setStep('app');
+    if (!factors.includes('email_code')) throw new Error('This account needs a sign-in step the app doesn’t support. Sign in on the website instead.');
+    await must(signIn.mfa.sendEmailCode());
+    setStep('code');
+  };
+  const submit = () => {
+    if (!email.trim() || !password) return setError('Enter your email and password.');
+    void run(async () => { await must(signIn.password({ identifier: email.trim(), password })); await finish(); });
+  };
+  const confirm = () => {
+    if (!code.trim()) return setError('Enter the code.');
+    void run(async () => { await must(step === 'app' ? signIn.mfa.verifyTOTP({ code: code.trim() }) : signIn.mfa.verifyEmailCode({ code: code.trim() })); await finish(); });
+  };
+  const forgot = () => {
+    if (!email.trim()) return setError('Enter your email first, then choose Forgot password.');
+    void run(async () => {
+      await must(signIn.create({ identifier: email.trim() }));
+      await must(signIn.resetPasswordEmailCode.sendCode());
+      setCode(''); setPassword(''); setStep('reset');
+    });
+  };
+  const reset = () => {
+    if (!code.trim() || !password) return setError('Enter the code and a new password.');
+    void run(async () => {
+      // A code works once, so a rejected password must not send it again.
+      if (signIn.status !== 'needs_new_password') await must(signIn.resetPasswordEmailCode.verifyCode({ code: code.trim() }));
+      await must(signIn.resetPasswordEmailCode.submitPassword({ password, signOutOfOtherSessions: true }));
+      await finish();
+    });
+  };
+  const restart = () => { void signIn.reset(); setCode(''); setPassword(''); setError(null); setStep('password'); };
+
+  if (step !== 'password') {
+    const subtitle = step === 'app' ? 'Enter the code from your authenticator app.' : `Enter the code we sent to ${email.trim()}.`;
+    return (
+      <AuthFrame {...form} title={step === 'reset' ? 'Reset your password' : 'Check it’s you'} subtitle={subtitle} action={step === 'reset' ? 'Save and sign in' : 'Continue'} onAction={step === 'reset' ? reset : confirm} extra={<TextLink title="Start again" onPress={restart} />}>
+        <Field label="Code" value={code} onChangeText={setCode} keyboardType="number-pad" autoComplete="one-time-code" onSubmitEditing={step === 'reset' ? undefined : confirm} />
+        {step === 'reset' && <Field label="New password" value={password} onChangeText={setPassword} secureTextEntry autoCapitalize="none" autoComplete="new-password" onSubmitEditing={reset} />}
+      </AuthFrame>
+    );
+  }
+  return (
+    <AuthFrame {...form} title="Welcome back" subtitle="Sign in to see today’s plan." action="Sign in" onAction={submit} other="signUp" extra={<Social form={form} />}>
+      <Field label="Email" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoComplete="email" />
+      <View>
+        <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry autoCapitalize="none" autoComplete="current-password" onSubmitEditing={submit} />
+        <TextLink title="Forgot password?" onPress={forgot} />
+      </View>
+    </AuthFrame>
+  );
 }
 
 function ClerkSignUp() {
-  const { signUp } = useSignUp(); const router = useRouter();
-  const [username, setUsername] = useState(''); const [email, setEmail] = useState(''); const [password, setPassword] = useState(''); const [code, setCode] = useState(''); const [verify, setVerify] = useState(false); const [busy, setBusy] = useState(false);
-  const submit = async () => { if (!username || !email || password.length < 6) return Alert.alert('Complete your details', 'Enter a username, email, and password with at least 6 characters.'); setBusy(true); try { const result = await signUp.password({ emailAddress: email.trim(), password }); if (result.error) throw result.error; const sent = await signUp.verifications.sendEmailCode(); if (sent.error) throw sent.error; setVerify(true); } catch (error) { Alert.alert('Sign up failed', error instanceof Error ? error.message : 'Please try again.'); } finally { setBusy(false); } };
-  const confirm = async () => { if (!code) return; setBusy(true); try { const result = await signUp.verifications.verifyEmailCode({ code: code.trim() }); if (result.error) throw result.error; const finalized = await signUp.finalize(); if (finalized.error) throw finalized.error; router.replace('/(app)'); } catch (error) { Alert.alert('Verification failed', error instanceof Error ? error.message : 'Invalid code.'); } finally { setBusy(false); } };
-  if (verify) return <AuthFrame title="Check your email" subtitle="Enter the verification code from Clerk" fields={<Field label="Verification code" value={code} onChangeText={setCode} keyboardType="number-pad" />} action={confirm} actionLabel={busy ? 'Verifying…' : 'Verify email'} footer="Already have an account?" footerAction="Sign in" onFooter={() => router.replace('/login')} />;
-  return <AuthFrame title="Create your account" subtitle="Your health data stays protected" fields={<><Field label="Username" value={username} onChangeText={setUsername} /><Field label="Email" value={email} onChangeText={setEmail} keyboardType="email-address" /><Field label="Password" value={password} onChangeText={setPassword} secureTextEntry /></>} action={submit} actionLabel={busy ? 'Creating…' : 'Create account'} footer="Already have an account?" footerAction="Sign in" onFooter={() => router.replace('/login')} />;
+  const { signUp } = useSignUp();
+  const router = useRouter();
+  const [firstName, setFirstName] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [code, setCode] = useState('');
+  const [verifying, setVerifying] = useState(false);
+  const form = useSubmit();
+  const { setError, run } = form;
+  const submit = () => {
+    if (!firstName.trim() || !email.trim() || !password) return setError('Enter your first name, email and a password.');
+    void run(async () => {
+      await must(signUp.password({ firstName: firstName.trim(), emailAddress: email.trim(), password }));
+      await must(signUp.verifications.sendEmailCode());
+      setVerifying(true);
+    });
+  };
+  const confirm = () => {
+    if (!code.trim()) return setError('Enter the code from the email.');
+    void run(async () => {
+      if (signUp.status !== 'complete') await must(signUp.verifications.verifyEmailCode({ code: code.trim() }));
+      await must(signUp.finalize());
+      router.replace('/');
+    });
+  };
+  if (verifying) {
+    return (
+      <AuthFrame {...form} title="Check your email" subtitle={`We sent a code to ${email.trim()}.`} action="Verify email" onAction={confirm} extra={<TextLink title="Use a different email" onPress={() => { setError(null); setCode(''); setVerifying(false); }} />}>
+        <Field label="Verification code" value={code} onChangeText={setCode} keyboardType="number-pad" autoComplete="one-time-code" onSubmitEditing={confirm} />
+      </AuthFrame>
+    );
+  }
+  return (
+    <AuthFrame {...form} title="Create your account" subtitle="Medicines, records and notes in one place." action="Create account" onAction={submit} other="signIn" extra={<Social form={form} />}>
+      <Field label="First name" value={firstName} onChangeText={setFirstName} autoComplete="given-name" maxLength={80} />
+      <Field label="Email" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoComplete="email" />
+      <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry autoCapitalize="none" autoComplete="new-password" hint="At least 15 characters" onSubmitEditing={submit} />
+    </AuthFrame>
+  );
 }
 
-function Field(props: React.ComponentProps<typeof TextInput> & { label: string }) { const { label, ...inputProps } = props; return <View style={styles.field}><Text style={styles.label}>{label}</Text><TextInput {...inputProps} style={styles.input} placeholderTextColor="#8AA1A2" autoCapitalize="none" /></View>; }
-function AuthFrame({ title, subtitle, fields, action, actionLabel, footer, footerAction, onFooter }: { title: string; subtitle: string; fields: React.ReactNode; action: () => void; actionLabel: string; footer: string; footerAction: string; onFooter: () => void }) { return <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}><View style={styles.brand}><View style={styles.brandMark}><Text style={styles.brandIcon}>♥</Text></View><Text style={styles.brandName}>VitaSync</Text></View><View style={styles.card}><Text style={styles.title}>{title}</Text><Text style={styles.subtitle}>{subtitle}</Text>{fields}<TouchableOpacity style={styles.button} onPress={action}><Text style={styles.buttonText}>{actionLabel}</Text></TouchableOpacity><View style={styles.footer}><Text style={styles.footerText}>{footer} </Text><TouchableOpacity onPress={onFooter}><Text style={styles.footerLink}>{footerAction}</Text></TouchableOpacity></View></View></KeyboardAvoidingView>; }
+const providers = [{ strategy: 'oauth_google', title: 'Continue with Google', icon: 'google' }, { strategy: 'oauth_apple', title: 'Continue with Apple', icon: 'apple' }] as const;
 
-const styles = StyleSheet.create({ screen: { flex: 1, backgroundColor: '#F4F8F7', padding: 22, justifyContent: 'center' }, brand: { alignItems: 'center', marginBottom: 22 }, brandMark: { width: 56, height: 56, borderRadius: 18, backgroundColor: '#D7F1ED', alignItems: 'center', justifyContent: 'center' }, brandIcon: { color: '#0F766E', fontSize: 27 }, brandName: { color: '#19383D', fontSize: 22, fontWeight: '800', marginTop: 9 }, card: { backgroundColor: '#FFFFFF', borderRadius: 24, padding: 22, borderWidth: 1, borderColor: '#DCE8E6', shadowColor: '#19383D', shadowOpacity: 0.08, shadowRadius: 18, shadowOffset: { width: 0, height: 8 }, elevation: 3 }, title: { color: '#19383D', fontSize: 25, fontWeight: '800' }, subtitle: { color: '#6D8587', fontSize: 13, lineHeight: 19, marginTop: 6, marginBottom: 20 }, field: { marginBottom: 14 }, label: { color: '#315156', fontSize: 12, fontWeight: '700', marginBottom: 7 }, input: { color: '#19383D', backgroundColor: '#F7FBFA', borderWidth: 1, borderColor: '#DCE8E6', borderRadius: 13, paddingHorizontal: 14, paddingVertical: 13, fontSize: 15 }, button: { backgroundColor: '#0F766E', borderRadius: 13, paddingVertical: 14, alignItems: 'center', marginTop: 4 }, buttonText: { color: '#FFFFFF', fontSize: 15, fontWeight: '800' }, footer: { flexDirection: 'row', justifyContent: 'center', marginTop: 18 }, footerText: { color: '#6D8587', fontSize: 12 }, footerLink: { color: '#0F766E', fontSize: 12, fontWeight: '800' } });
+/** Works for new and existing accounts alike. */
+function Social({ form }: { form: ReturnType<typeof useSubmit> }) {
+  const { startSSOFlow } = useSSO();
+  const router = useRouter();
+  const start = (strategy: (typeof providers)[number]['strategy']) => void form.run(async () => {
+    const { createdSessionId, setActive, authSessionResult } = await startSSOFlow({ strategy });
+    if (createdSessionId && setActive) { await setActive({ session: createdSessionId }); router.replace('/'); return; }
+    if (authSessionResult?.type === 'success') throw new Error('That account is missing details VitaSync needs. Sign up with your email instead.');
+  });
+  return <View style={{ gap: 10 }}>{providers.map((item) => <Button key={item.strategy} title={item.title} icon={item.icon} kind="quiet" onPress={() => start(item.strategy)} disabled={form.busy} />)}</View>;
+}
+
+function TextLink({ title, onPress }: { title: string; onPress: () => void }) {
+  return <Tap onPress={onPress} style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}><T variant="label" color="primary">{title}</T></Tap>;
+}
