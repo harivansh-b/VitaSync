@@ -1,49 +1,40 @@
-import { Redirect, Stack } from 'expo-router';
-import { View, Text, StyleSheet, useWindowDimensions } from 'react-native';
-import SideMenu from '@/components/SideMenu';
-import { Colors } from '@/constants/Colors';
+import React from 'react';
+import { Redirect, Tabs, useRouter } from 'expo-router';
+import { View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useAuth } from '@clerk/expo';
+import Nav from '@/components/Nav';
+import Splash from '@/components/Splash';
+import { T, Tap } from '@/components/kit';
+import { useTheme } from '@/components/ThemeContext';
+import { usePerson } from '@/lib/person';
+import { useSession } from '@/lib/session';
 
-const clerkEnabled = Boolean(process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY);
-
-function AppShell() {
-  const { width } = useWindowDimensions();
-  const compact = width < 700;
-  return (
-    <SafeAreaView edges={['top', 'bottom']} style={[styles.container, compact && styles.compactContainer]}>
-      {!compact && <SideMenu />}
-      <View style={styles.content}>
-        <Stack screenOptions={{ headerShown: false }} />
-      </View>
-      {compact && <SideMenu compact />}
-    </SafeAreaView>
-  );
-}
-
-function ProtectedAppLayout() {
-  const { isLoaded, isSignedIn } = useAuth();
-  if (!isLoaded) return <View style={styles.loading}><Text style={styles.loadingText}>Loading secure session…</Text></View>;
-  if (!isSignedIn) return <Redirect href="/(auth)/login" />;
-  return <AppShell />;
-}
+/** Expo Router 58 only shows screens that the layout declares. */
+const screens = ['index', 'chat', 'medication', 'records', 'journal', 'healthDetails', 'symptoms', 'settings', 'family', 'feedback', 'provider'] as const;
 
 export default function AppLayout() {
-  return clerkEnabled ? <ProtectedAppLayout /> : <AppShell />;
+  const { colors } = useTheme();
+  const router = useRouter();
+  const { ready, signedIn } = useSession();
+  const { ready: personReady, person } = usePerson();
+  const compact = useWindowDimensions().width < 760;
+  if (!ready || !personReady) return <Splash />;
+  if (!signedIn) return <Redirect href="/login" />;
+  return (
+    <View style={{ flex: 1, flexDirection: compact ? 'column' : 'row', backgroundColor: colors.background }}>
+      {!compact && <Nav compact={false} />}
+      <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1 }}>
+        {person && (
+          <Tap onPress={() => router.navigate('/family')} accessibilityLabel={`Viewing ${person.name}. Switch person`} depth={1} style={{ backgroundColor: colors.soft, flexDirection: 'row', justifyContent: 'center', gap: 8, minHeight: 44, alignItems: 'center', paddingHorizontal: 20 }}>
+            <T variant="label" numberOfLines={1} style={{ flexShrink: 1 }}>Viewing {person.name}</T><T variant="label" color="primary">Switch</T>
+          </Tap>
+        )}
+        {/* The key starts every screen afresh, so one person's records never show under another's name. */}
+        <Tabs key={person?.id ?? 'self'} backBehavior="history" tabBar={() => null} screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: colors.background } }}>
+          {screens.map((name) => <Tabs.Screen key={name} name={name} />)}
+        </Tabs>
+      </SafeAreaView>
+      {compact && <Nav compact />}
+    </View>
+  );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    flexDirection: 'row',
-    backgroundColor: Colors.light.background,
-  },
-  content: {
-    flex: 1,
-  },
-  compactContainer: {
-    flexDirection: 'column',
-  },
-  loading: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.light.background },
-  loadingText: { color: Colors.light.text, fontSize: 14, fontWeight: '600' },
-});
