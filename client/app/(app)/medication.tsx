@@ -1,338 +1,120 @@
-import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert } from 'react-native';
-import { api } from '@/lib/api';
+import React, { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+import DoseCheck from '@/components/DoseCheck';
+import { useFeedback } from '@/components/Feedback';
+import { Button, Card, Chips, Divider, Empty, Field, Icon, Loaded, Notice, Screen, Sheet, T, Tap, styles as kit } from '@/components/kit';
+import { useTheme } from '@/components/ThemeContext';
+import { api, messageOf, type Medication } from '@/lib/api';
+import { daysAgo, formatTime, isClock, localDay, partOfDay } from '@/lib/dates';
+import { takenOn, useDoses } from '@/lib/useDoses';
+import { useLoad } from '@/lib/useLoad';
 
-type Medication = { id: string | number; name: string; time: string; taken: boolean; dosage?: string };
-type MedItemProps = { med: Medication; onToggle: (id: string | number, taken: boolean) => void; onPress: () => void };
-
-const MedItem = ({ med, onToggle, onPress }: MedItemProps) => (
-  <TouchableOpacity style={styles.medCard} onPress={onPress}>
-    <View style={styles.medIcon}>
-      <Text>💊</Text>
-    </View>
-    <View style={styles.medInfo}>
-      <Text style={styles.medName}>{med.name}</Text>
-      <Text style={styles.medTime}>{med.time}</Text>
-    </View>
-    <TouchableOpacity
-      style={[styles.checkbox, med.taken && styles.checked]}
-      onPress={() => onToggle(med.id, !med.taken)}
-    >
-      <Text style={[styles.checkIcon, med.taken && styles.checkedIcon]}>
-        {med.taken ? '✓' : ''}
-      </Text>
-    </TouchableOpacity>
-  </TouchableOpacity>
-);
+const parts = ['Morning', 'Afternoon', 'Evening', 'Other times'] as const;
+const presets = [{ value: '08:00', label: '8 am' }, { value: '14:00', label: '2 pm' }, { value: '20:00', label: '8 pm' }, { value: '22:00', label: '10 pm' }] as const;
+const byTime = (list: Medication[]) => [...list].sort((a, b) => a.time.localeCompare(b.time));
 
 export default function MedicationScreen() {
-  const [medications, setMedications] = useState<Medication[]>([
-    { id: 1, name: 'Paracetamol - 650', time: 'Morning - 10.00 a.m', taken: true },
-    { id: 2, name: 'Cetirizine Tablet', time: 'Morning - 10.00 a.m', taken: true },
-    { id: 3, name: 'Dry Cough Syrup', time: 'Morning - 8.00 a.m', taken: true },
-    { id: 4, name: 'Paracetamol - 650', time: 'Evening - 8.00 p.m', taken: false },
-    { id: 5, name: 'Cetirizine Tablet', time: 'Evening - 8.00 p.m', taken: false },
-    { id: 6, name: 'Dry Cough Syrup', time: 'Evening - 6.00 p.m', taken: false }
-  ]);
-
-  useEffect(() => {
-    api.listMedications().then(setMedications).catch(() => undefined);
-  }, []);
-
-  const toggleMed = (id: string | number, taken: boolean) => {
-    setMedications(meds => meds.map(med => 
-      med.id === id ? { ...med, taken } : med
-    ));
-    if (typeof id === 'string') api.updateMedication(id, taken).catch(() => undefined);
-  };
-
-  const handleMedPress = (med: Medication) => {
-    Alert.alert(
-      med.name,
-      `${med.time} - ${med.taken ? 'Taken' : 'Pending'}`,
-      [
-        { 
-          text: 'Edit', 
-          onPress: () => Alert.alert('Edit', `Editing ${med.name}`) 
-        },
-        { 
-          text: 'Delete', 
-          style: 'destructive',
-          onPress: () => {
-            Alert.alert('Delete', `Delete ${med.name}?`, [
-              { text: 'Cancel', style: 'cancel' },
-              {
-                text: 'Delete',
-                style: 'destructive',
-                onPress: () => {
-                  setMedications(meds => meds.filter(m => m.id !== med.id));
-                  if (typeof med.id === 'string') api.deleteMedication(med.id).catch(() => undefined);
-                  Alert.alert('Deleted', `${med.name} removed.`);
-                }
-              }
-            ]);
-          }
-        },
-        { text: 'Cancel', style: 'cancel' }
-      ]
-    );
-  };
-
-  const addMedication = () => {
-    Alert.alert('Add Medication', 'Choose method:', [
-      {
-        text: 'Manual',
-        onPress: () => {
-          const names = ['Aspirin', 'Ibuprofen', 'Amoxicillin', 'Vitamin D'];
-          const times = ['Morning - 9.00 a.m', 'Afternoon - 2.00 p.m', 'Evening - 7.00 p.m'];
-          const newMed = {
-            id: Date.now(),
-            name: names[Math.floor(Math.random() * names.length)],
-            time: times[Math.floor(Math.random() * times.length)],
-            taken: false
-          };
-          api.createMedication({ name: newMed.name, time: newMed.time }).then((created) => setMedications(meds => [...meds, created])).catch(() => setMedications(meds => [...meds, newMed]));
-          Alert.alert('Added', 'Medication added!');
-        }
-      },
-      { text: 'Scan', onPress: () => Alert.alert('Camera', 'Opening camera...') },
-      { text: 'Import', onPress: () => Alert.alert('Import', 'Opening file picker...') },
-      { text: 'Cancel', style: 'cancel' }
-    ]);
-  };
-
-  const takenCount = medications.filter(med => med.taken).length;
-  const progress = medications.length > 0 ? Math.round((takenCount / medications.length) * 100) : 0;
+  const state = useLoad(api.listMedications);
+  const mark = useDoses(state.data, state.change);
+  const [editing, setEditing] = useState<Medication | 'new' | null>(null);
 
   return (
-    <View style={styles.container}>
-      {/* Header */}
-      <View style={styles.header}>
-        <View style={styles.logo}>
-          <Text style={styles.logoIcon}>💊</Text>
-        </View>
-        <View>
-          <Text style={styles.title}>Medication</Text>
-          <Text style={styles.subtitle}>Track your daily medications</Text>
-        </View>
-      </View>
-
-      {/* Stats */}
-      <View style={styles.stats}>
-        <View style={styles.statCard}>
-          <Text style={styles.statNum}>{takenCount}/{medications.length}</Text>
-          <Text style={styles.statLabel}>Taken</Text>
-        </View>
-        <View style={styles.statCard}>
-          <Text style={styles.statNum}>{progress}%</Text>
-          <Text style={styles.statLabel}>Progress</Text>
-        </View>
-      </View>
-
-      {/* Medication List */}
-      <ScrollView style={styles.list} contentContainerStyle={{ paddingBottom: 120 }}>
-        {medications.length > 0 ? (
-          medications.map(med => (
-            <MedItem
-              key={med.id}
-              med={med}
-              onToggle={toggleMed}
-              onPress={() => handleMedPress(med)}
-            />
-          ))
-        ) : (
-          <View style={styles.empty}>
-            <Text style={styles.emptyIcon}>💊</Text>
-            <Text style={styles.emptyTitle}>No Medications</Text>
-            <Text style={styles.emptyText}>Add your first medication to start tracking</Text>
-          </View>
+    <>
+      <Screen title="Medicines" subtitle={state.data?.length ? 'Tap one to change it' : undefined} refresh={state.refresh} actions={state.data?.length ? <Button title="Add" icon="plus" onPress={() => setEditing('new')} /> : null}>
+        <Loaded state={state}>
+          {(list) => list.length === 0
+            ? <Empty icon="pill" title="No medicines yet" text="Add what you take and when. Each dose appears on Today." action={<Button title="Add a medicine" icon="plus" onPress={() => setEditing('new')} />} />
+            : parts.map((part) => {
+              const items = list.filter((item) => partOfDay(item.time) === part);
+              return items.length > 0 && (
+                <View key={part} style={{ gap: 10 }}>
+                  <T variant="heading">{part}</T>
+                  <Card>{items.map((item, index) => <React.Fragment key={item.id}>{index > 0 && <Divider />}<Medicine item={item} onEdit={() => setEditing(item)} onTake={(taken) => mark(item, taken)} /></React.Fragment>)}</Card>
+                </View>
+              );
+            })}
+        </Loaded>
+      </Screen>
+      <Sheet visible={editing !== null} title={editing === 'new' ? 'Add a medicine' : 'Edit medicine'} onClose={() => setEditing(null)}>
+        {editing && (
+          <MedicineForm
+            item={editing === 'new' ? null : editing}
+            onSaved={(saved) => { state.change((list) => byTime([...list.filter((entry) => entry.id !== saved.id), saved])); setEditing(null); }}
+            onDeleted={(id) => { state.change((list) => list.filter((entry) => entry.id !== id)); setEditing(null); }}
+          />
         )}
-      </ScrollView>
+      </Sheet>
+    </>
+  );
+}
 
-      {/* Add Button */}
-      <TouchableOpacity style={styles.addBtn} onPress={addMedication}>
-        <Text style={styles.addIcon}>⬆️</Text>
-        <Text style={styles.addText}>Add Medication</Text>
-      </TouchableOpacity>
+function Medicine({ item, onEdit, onTake }: { item: Medication; onEdit: () => void; onTake: (taken: boolean) => void }) {
+  const { colors } = useTheme();
+  const added = localDay(new Date(item.created_at));
+  const week = [6, 5, 4, 3, 2, 1, 0].map((count) => { const date = daysAgo(count); return { day: localDay(date), letter: date.toLocaleDateString('en-IN', { weekday: 'narrow' }) }; });
+  return (
+    <View style={kit.row}>
+      <Tap onPress={onEdit} accessibilityLabel={`Edit ${item.name}`} style={[kit.fill, { gap: 10 }]} depth={0.985}>
+        <View><T variant="strong">{item.name}</T><T variant="small" color="muted">{[formatTime(item.time), item.dosage].filter(Boolean).join(' · ')}</T></View>
+        <View style={styles.week} role="img" aria-label={`Taken on ${week.filter(({ day }) => takenOn(item, day)).length} of the last 7 days`}>
+          {week.map(({ day, letter }) => {
+            const taken = takenOn(item, day);
+            return (
+              <View key={day} style={[styles.day, { backgroundColor: taken ? colors.soft : 'transparent', opacity: day < added && !taken ? 0.4 : 1 }]}>
+                {taken ? <Icon name="check" size={14} color={colors.primary} /> : <T variant="small" color="muted" style={styles.letter}>{letter}</T>}
+              </View>
+            );
+          })}
+        </View>
+      </Tap>
+      <DoseCheck taken={takenOn(item, localDay())} name={item.name} onChange={onTake} />
     </View>
   );
 }
 
+function MedicineForm({ item, onSaved, onDeleted }: { item: Medication | null; onSaved: (item: Medication) => void; onDeleted: (id: string) => void }) {
+  const { toast } = useFeedback();
+  const [name, setName] = useState(item?.name ?? '');
+  const [dosage, setDosage] = useState(item?.dosage ?? '');
+  const [time, setTime] = useState(item?.time ?? '08:00');
+  const [busy, setBusy] = useState<'save' | 'delete' | null>(null);
+  const [sure, setSure] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const save = async () => {
+    const clock = /^\d:\d\d$/.test(time.trim()) ? `0${time.trim()}` : time.trim();
+    if (!name.trim()) return setError('Enter the medicine’s name.');
+    if (!isClock(clock)) return setError('Enter the time as 24-hour hours and minutes, like 08:00 or 20:30.');
+    setBusy('save'); setError(null);
+    try {
+      const input = { name: name.trim(), dosage: dosage.trim() || null, time: clock };
+      onSaved(await (item ? api.updateMedication(item.id, input) : api.createMedication(input)));
+      toast(item ? 'Medicine updated' : `${input.name} added`);
+    } catch (problem) { setError(messageOf(problem)); setBusy(null); }
+  };
+  const remove = async () => {
+    if (!sure) return setSure(true);
+    setBusy('delete'); setError(null);
+    try { await api.deleteMedication(item!.id); onDeleted(item!.id); toast('Medicine deleted'); } catch (problem) { setError(messageOf(problem)); setBusy(null); }
+  };
+
+  return (
+    <>
+      <Field label="Name" value={name} onChangeText={setName} maxLength={120} autoFocus={!item} />
+      <Field label="Dose (optional)" value={dosage} onChangeText={setDosage} placeholder="650 mg, 1 tablet" maxLength={80} />
+      <View style={{ gap: 10 }}>
+        <Field label="Time" value={time} onChangeText={setTime} maxLength={40} hint="24-hour time. For several doses a day, add the medicine once for each time." />
+        <Chips label="Common times" options={presets} value={presets.find((preset) => preset.value === time)?.value ?? null} onChange={setTime} />
+      </View>
+      {error && <Notice tone="danger">{error}</Notice>}
+      <Button title={item ? 'Save changes' : 'Add medicine'} onPress={save} busy={busy === 'save'} disabled={!!busy} />
+      {item && <Button title={sure ? 'Delete it and its history' : 'Delete'} kind={sure ? 'danger' : 'quiet'} icon="trash-can-outline" onPress={remove} busy={busy === 'delete'} disabled={!!busy} />}
+    </>
+  );
+}
+
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#f0f9ff',
-  },
-  header: {
-    backgroundColor: '#e0f2fe',
-    paddingTop: 50,
-    paddingBottom: 20,
-    paddingHorizontal: 20,
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderBottomLeftRadius: 25,
-    borderBottomRightRadius: 25,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 4,
-  },
-  logo: {
-    width: 50,
-    height: 50,
-    backgroundColor: '#dc2626',
-    borderRadius: 25,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: 15,
-  },
-  logoIcon: {
-    fontSize: 24,
-  },
-  title: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    color: '#dc2626',
-  },
-  subtitle: {
-    fontSize: 14,
-    color: '#64748b',
-    marginTop: 2,
-  },
-  stats: {
-    flexDirection: 'row',
-    paddingHorizontal: 20,
-    paddingTop: 20,
-    gap: 15,
-  },
-  statCard: {
-    flex: 1,
-    backgroundColor: '#fff',
-    padding: 16,
-    borderRadius: 16,
-    alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 2,
-  },
-  statNum: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: '#dc2626',
-  },
-  statLabel: {
-    fontSize: 12,
-    color: '#64748b',
-    fontWeight: '600',
-  },
-  list: {
-    flex: 1,
-    paddingHorizontal: 20,
-    paddingTop: 20,
-  },
-  medCard: {
-    backgroundColor: '#fff',
-    borderRadius: 16,
-    padding: 16,
-    marginVertical: 6,
-    flexDirection: 'row',
-    alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 2,
-  },
-  medIcon: {
-    width: 40,
-    height: 40,
-    backgroundColor: '#fef3c7',
-    borderRadius: 20,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: 15,
-  },
-  medInfo: {
-    flex: 1,
-  },
-  medName: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: '#1e293b',
-    marginBottom: 4,
-  },
-  medTime: {
-    fontSize: 12,
-    color: '#64748b',
-  },
-  checkbox: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    borderWidth: 2,
-    borderColor: '#64748b',
-    backgroundColor: '#fff',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  checked: {
-    backgroundColor: '#10b981',
-    borderColor: '#10b981',
-  },
-  checkIcon: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: 'transparent',
-  },
-  checkedIcon: {
-    color: '#fff',
-  },
-  addBtn: {
-    position: 'absolute',
-    bottom: 30,
-    left: 20,
-    right: 20,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 16,
-    backgroundColor: '#dc2626',
-    borderRadius: 25,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.2,
-    shadowRadius: 8,
-    elevation: 6,
-  },
-  addIcon: {
-    fontSize: 20,
-    marginRight: 8,
-  },
-  addText: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: '#fff',
-  },
-  empty: {
-    alignItems: 'center',
-    paddingVertical: 40,
-  },
-  emptyIcon: {
-    fontSize: 48,
-    marginBottom: 16,
-  },
-  emptyTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: '#1e293b',
-    marginBottom: 8,
-  },
-  emptyText: {
-    fontSize: 14,
-    color: '#64748b',
-    textAlign: 'center',
-  },
+  week: { flexDirection: 'row', gap: 4 },
+  day: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
+  letter: { fontSize: 12, lineHeight: 16 },
 });
