@@ -1,4 +1,7 @@
-<img src="client/assets/images/logo.png" alt="VitaSync" width="320">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="client/assets/images/logo-dark.svg">
+  <img src="client/assets/images/logo.svg" alt="VitaSync" width="320">
+</picture>
 
 ![Expo: SDK 58](https://img.shields.io/badge/Expo-SDK_58-000020?logo=expo&logoColor=white)
 ![React Native: 0.88](https://img.shields.io/badge/React_Native-0.88-087EA4?logo=react&logoColor=white)
